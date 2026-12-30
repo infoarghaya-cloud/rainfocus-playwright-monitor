@@ -1,0 +1,9 @@
+{
+  "name": "playwright-job-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Secure Vercel dashboard for triggering the repository's Playwright GitHub Actions workflow",
+  "scripts": {
+    "build": "node -e \"console.log('Static Vercel dashboard ready')\""
+  }
+}
