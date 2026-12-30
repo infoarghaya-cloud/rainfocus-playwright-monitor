@@ -59,11 +59,9 @@ The local agent is separate from Vercel and GitHub Actions: run it on your own P
 
 A separate control dashboard is available in `vercel-dashboard/`. Import this repository into Vercel and set the Vercel project's **Root Directory** to `vercel-dashboard`. Use the **Other** framework preset and `public` as the output directory.
 
-Configure Vercel environment variables:
-- `GITHUB_ACTIONS_TOKEN`: repository-scoped fine-grained GitHub token with Actions read/write permissions.
-- `DASHBOARD_ACCESS_TOKEN`: a long random access key for the dashboard.
+The current dashboard uses GitHub App OAuth sign-in, not a personal access token. Configure `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET` in Vercel; `SESSION_SECRET` must also be set for encrypted sessions. Follow [the Vercel dashboard setup guide](vercel-dashboard/README.md).
 
-The dashboard triggers the existing Playwright workflow on GitHub Actions and reads recent run status. It does not execute browsers in Vercel Functions. Keep applicant profile, resume and EEO secrets in GitHub Actions Secrets only. See [the Vercel dashboard setup guide](vercel-dashboard/README.md).
+The dashboard triggers the existing Playwright workflow on GitHub Actions and reads recent run status. It does not execute browsers in Vercel Functions. Keep applicant profile, resume and EEO secrets in GitHub Actions Secrets only.
 
 ## Playwright application agent
 
