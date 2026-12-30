@@ -1,7 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const runHandler = require('../api/run');
-const statusHandler = require('../api/status');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import runHandler from '../api/run.js';
+import statusHandler from '../api/status.js';
 
 function mockResponse() {
   return {
