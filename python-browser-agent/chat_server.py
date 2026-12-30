@@ -204,6 +204,18 @@ def cancel_agent():
     return jsonify({"ok": True, "message": "Stop requested."})
 
 
+@app.get("/api/download/<path:filename>")
+def download_file(filename: str):
+    # Only simple output filenames may be downloaded; never allow path traversal.
+    if Path(filename).name != filename or not filename.lower().endswith((".csv", ".json")):
+        return jsonify({"error": "Only generated CSV and JSON files can be downloaded."}), 400
+    target = (ROOT / "output" / filename).resolve()
+    output_dir = (ROOT / "output").resolve()
+    if target.parent != output_dir or not target.is_file():
+        return jsonify({"error": "File not found."}), 404
+    return send_file(target, as_attachment=True, download_name=target.name, max_age=0)
+
+
 @app.get("/api/screenshot")
 def screenshot():
     if not browser_ready or not browser.page or browser.page.is_closed():
