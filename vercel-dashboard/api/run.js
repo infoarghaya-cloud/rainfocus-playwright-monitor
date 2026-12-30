@@ -1,12 +1,12 @@
-import { OWNER, REPO, WORKFLOW, json, requireGithubToken, github } from '../lib/github.js';
+import { OWNER, REPO, WORKFLOW, json, requireGithubSession, github } from '../lib/github.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Method not allowed.' });
   }
-  const token = requireGithubToken(req, res);
-  if (!token) return;
+  const session = await requireGithubSession(req, res);
+  if (!session) return;
 
   const { target, browser_engine: browserEngine } = req.body || {};
   if (!['rainfocus', 'yoda', 'both'].includes(target)) {
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
 
   try {
     const existing = await github(
-      token,
+      session,
       '/repos/' + OWNER + '/' + REPO + '/actions/workflows/' + WORKFLOW + '/runs?event=workflow_dispatch&per_page=10'
     );
     const active = (existing.workflow_runs || []).find(run =>
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     }
 
     await github(
-      token,
+      session,
       '/repos/' + OWNER + '/' + REPO + '/actions/workflows/' + WORKFLOW + '/dispatches',
       {
         method: 'POST',
