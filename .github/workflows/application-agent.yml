@@ -1,0 +1,61 @@
+name: Playwright job application agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which selected application to process
+        type: choice
+        required: true
+        default: both
+        options:
+          - rainfocus
+          - yoda
+          - both
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JOB_TARGET: ${{ inputs.target }}
+      CONFIRM_SUBMIT: 'true'
+      APPLICANT_NAME: ${{ secrets.APPLICANT_NAME }}
+      APPLICANT_EMAIL: ${{ secrets.APPLICANT_EMAIL }}
+      APPLICANT_PHONE: ${{ secrets.APPLICANT_PHONE }}
+      APPLICANT_LOCATION: ${{ secrets.APPLICANT_LOCATION }}
+      CURRENT_COMPANY: ${{ secrets.CURRENT_COMPANY }}
+      LINKEDIN_URL: ${{ secrets.LINKEDIN_URL }}
+      PORTFOLIO_URL: ${{ secrets.PORTFOLIO_URL }}
+      OTHER_WEBSITE: ${{ secrets.OTHER_WEBSITE }}
+      RESUME_B64_PART1: ${{ secrets.RESUME_B64_PART1 }}
+      RESUME_B64_PART2: ${{ secrets.RESUME_B64_PART2 }}
+      EEO_GENDER_RESPONSE: ${{ secrets.EEO_GENDER_RESPONSE }}
+      EEO_ETHNICITY_RESPONSE: ${{ secrets.EEO_ETHNICITY_RESPONSE }}
+      EEO_RACE_RESPONSE: ${{ secrets.EEO_RACE_RESPONSE }}
+      EEO_VETERAN_RESPONSE: ${{ secrets.EEO_VETERAN_RESPONSE }}
+      EEO_DISABILITY_RESPONSE: ${{ secrets.EEO_DISABILITY_RESPONSE }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright application agent
+        run: npm run apply-agent
+      - name: Upload application report (no personal field values)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-agent-report
+          path: application-agent/
+          if-no-files-found: warn
+          retention-days: 7
