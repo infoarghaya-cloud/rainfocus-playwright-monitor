@@ -29,7 +29,7 @@ Requirements: Windows 10/11, Node.js 20+ (Node 22 recommended), and Ollama.
 Download the local model manually if needed:
    ollama pull qwen2.5:7b
 
-For a lighter model on lower-memory PCs, try qwen2.5:3b and set OLLAMA_MODEL=qwen2.5:3b before starting the server.
+For a lighter model on lower-memory PCs, try qwen2.5:3b and set OLLAMA_MODEL=qwen2.5:3b in .env before starting the server.
 
 ## Example tasks
 
