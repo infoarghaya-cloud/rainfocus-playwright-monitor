@@ -43,6 +43,11 @@ async function collectSnapshot() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     page.setDefaultTimeout(20000);
     const response = await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const httpStatus = response?.status() ?? null;
+    if (httpStatus === null || httpStatus < 200 || httpStatus >= 300) {
+      throw new Error('Posting returned HTTP ' + (httpStatus ?? 'no response') +
+        '. No baseline or comparison state was saved.');
+    }
     await page.waitForTimeout(1500);
 
     const title = await page.title();
@@ -74,7 +79,7 @@ async function collectSnapshot() {
     return {
       checkedAt: new Date().toISOString(),
       url: TARGET_URL,
-      httpStatus: response?.status() ?? null,
+      httpStatus,
       pageTitle: title,
       applicationStatus,
       compensationLines,
