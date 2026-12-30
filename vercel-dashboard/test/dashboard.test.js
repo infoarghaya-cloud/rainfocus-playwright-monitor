@@ -14,27 +14,25 @@ function mockResponse() {
   };
 }
 
-function makeRequest(method, body = {}, token = 'test-dashboard-key') {
-  return { method, body, headers: { 'x-dashboard-token': token } };
+function makeRequest(method, body = {}, token = 'test-github-token') {
+  return { method, body, headers: { 'x-github-token': token } };
 }
 
 test('rejects requests without the dashboard access key', async () => {
-  process.env.DASHBOARD_ACCESS_TOKEN = 'test-dashboard-key';
-  const originalFetch = global.fetch;
+    const originalFetch = global.fetch;
   global.fetch = async () => { throw new Error('Fetch should not be called'); };
   try {
     const res = mockResponse();
-    await runHandler(makeRequest('POST', { target: 'rainfocus', browser_engine: 'chromium' }, 'bad-key'), res);
+    await runHandler(makeRequest('POST', { target: 'rainfocus', browser_engine: 'chromium' }, ''), res);
     assert.equal(res.statusCode, 401);
-    assert.match(res.body, /Access key is invalid/);
+    assert.match(res.body, /valid GitHub fine-grained access token/);
   } finally {
     global.fetch = originalFetch;
   }
 });
 
 test('rejects invalid target and browser selections', async () => {
-  process.env.DASHBOARD_ACCESS_TOKEN = 'test-dashboard-key';
-  const originalFetch = global.fetch;
+    const originalFetch = global.fetch;
   global.fetch = async () => { throw new Error('Fetch should not be called'); };
   try {
     const invalidTarget = mockResponse();
@@ -50,9 +48,7 @@ test('rejects invalid target and browser selections', async () => {
 });
 
 test('does not dispatch when another application run is active', async () => {
-  process.env.DASHBOARD_ACCESS_TOKEN = 'test-dashboard-key';
-  process.env.GITHUB_ACTIONS_TOKEN = 'test-github-token';
-  const originalFetch = global.fetch;
+      const originalFetch = global.fetch;
   let calls = 0;
   global.fetch = async () => {
     calls++;
@@ -72,9 +68,7 @@ test('does not dispatch when another application run is active', async () => {
 });
 
 test('dispatches the selected browser and target when no run is active', async () => {
-  process.env.DASHBOARD_ACCESS_TOKEN = 'test-dashboard-key';
-  process.env.GITHUB_ACTIONS_TOKEN = 'test-github-token';
-  const originalFetch = global.fetch;
+      const originalFetch = global.fetch;
   const calls = [];
   global.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
@@ -100,9 +94,7 @@ test('dispatches the selected browser and target when no run is active', async (
 });
 
 test('returns workflow status without exposing applicant data', async () => {
-  process.env.DASHBOARD_ACCESS_TOKEN = 'test-dashboard-key';
-  process.env.GITHUB_ACTIONS_TOKEN = 'test-github-token';
-  const originalFetch = global.fetch;
+      const originalFetch = global.fetch;
   global.fetch = async () => new Response(JSON.stringify({
     workflow_runs: [{
       id: 456,
