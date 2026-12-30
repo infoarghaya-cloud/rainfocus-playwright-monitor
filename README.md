@@ -47,6 +47,14 @@ npm run check
 - A CAPTCHA or anti-bot challenge causes a clear failure; this project intentionally does not try to evade it.
 - Verify important changes on the official employer page before acting.
 
+## Python-only browser agent (no AI API)
+
+The `python-browser-agent/` folder contains the Python-first alternative. It runs Playwright Chromium on your PC, searches through ordinary search-engine webpages, opens result pages, extracts visible data and exports CSV/JSON. It uses **no TinyFish, no Ollama, no LLM API and no search API**.
+
+Windows setup and examples: [Python Browser Agent guide](python-browser-agent/README.md). Start with `install-windows.ps1`, then `start-windows.ps1`. The local browser profile and output files remain on your PC.
+
+This mode uses deterministic Python commands and JSON workflows; it is not an unrestricted natural-language reasoning model. CAPTCHA, bot checks and access controls are not bypassed. Final submissions and risky actions require manual review.
+
 ## Free local browser agent
 
 A self-hosted Playwright agent is now available in `local-browser-agent/`. It combines a local Chromium browser with an Ollama model and a small task dashboard, so it can perform browser tasks without paid hosted browser sessions or a personal access token.
