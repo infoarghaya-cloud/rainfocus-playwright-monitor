@@ -25,6 +25,7 @@ async function saveReport() {
     '',
     '- Started: ' + report.startedAt,
     '- Target: ' + report.target,
+    '- Browser engine: ' + report.browser,
     '- Overall status: ' + report.status,
     ''
   ];
