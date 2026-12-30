@@ -1,0 +1,31 @@
+name: Vercel dashboard check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'vercel-dashboard/**'
+      - '.github/workflows/vercel-dashboard-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vercel-dashboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check serverless function syntax
+        run: |
+          node --check api/run.js
+          node --check api/status.js
+          node --check lib/github.js
+      - name: Test dashboard API
+        run: npm test
