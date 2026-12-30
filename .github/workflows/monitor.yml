@@ -1,0 +1,52 @@
+name: RainFocus job-posting monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1,4'
+      timezone: 'Asia/Kolkata'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: rainfocus-posting-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Check RainFocus posting
+        run: npm run check
+
+      - name: Create GitHub issue when posting changes
+        if: ${{ hashFiles('data/alert.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "RainFocus CloudOps Engineer posting changed" --body-file data/alert.md
+
+      - name: Save latest snapshot for the next run
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update RainFocus monitor snapshot"
+            git push
+          fi
