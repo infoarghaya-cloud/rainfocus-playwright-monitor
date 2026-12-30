@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import requests
-from agent import HumanApprovalRequired, HumanHandoffRequired, PythonBrowserAgent
+from agent import HumanApprovalRequired, HumanHandoffRequired, PythonBrowserAgent, save_records
 
 SYSTEM_PROMPT = """You are a careful browser automation assistant controlling a real, visible Playwright browser on the user's computer.
 The user gives goals in chat. Plan the work by calling the available browser tools. Do not write or execute arbitrary Python code. Use only the defined tools and inspect the browser before acting.
@@ -20,7 +20,7 @@ Never request, read, store, repeat or send passwords, one-time codes, session co
 When a CAPTCHA, bot check, unusual traffic page or identity verification appears, STOP browser actions and call request_human_control. The browser stays open so the user can complete a permitted verification manually. Never solve, bypass, evade, outsource or automate CAPTCHA or anti-bot checks.
 Purchases, payments, money transfers, deletions, cancellations and other destructive actions are prohibited. Final form submissions, job applications, outbound messages and bookings require explicit per-action user approval through the dashboard; do not claim submission before the browser confirms it.
 For a user-approved final submit, describe the exact action and website to the user and wait for the dashboard approval. If denied, do not try another route to submit.
-Use multiple browser tabs for multi-website research when helpful. Cite URLs in the final response. Summarize results and errors accurately. If you cannot verify an outcome, say so.
+Use multiple browser tabs for multi-website research when helpful. When the user asks to collect or export values, call export_results after gathering the records and report its file name. Cite URLs in the final response. Summarize results and errors accurately. If you cannot verify an outcome, say so.
 """
 
 TOOLS = [
@@ -37,6 +37,7 @@ TOOLS = [
     {"type":"function","function":{"name":"scroll_page","description":"Scroll the current page up or down.","parameters":{"type":"object","properties":{"direction":{"type":"string","enum":["up","down"]},"pixels":{"type":"integer"}},"required":["direction"]}}},
     {"type":"function","function":{"name":"wait_page","description":"Wait briefly for the page to update, up to 10 seconds.","parameters":{"type":"object","properties":{"seconds":{"type":"number"}},"required":["seconds"]}}},
     {"type":"function","function":{"name":"take_screenshot","description":"Save a screenshot of the current browser page to the local output folder.","parameters":{"type":"object","properties":{"filename":{"type":"string"}}}}},
+    {"type":"function","function":{"name":"export_results","description":"Save the search and page records collected during this task to a local CSV or JSON file in the output folder. CSV opens in Excel.","parameters":{"type":"object","properties":{"filename":{"type":"string"},"format":{"type":"string","enum":["csv","json"]}}}}},
     {"type":"function","function":{"name":"request_human_control","description":"Pause automation and hand the visible browser to the user for manual sign-in, CAPTCHA, verification or a manual page step. Always use this for challenges; never bypass them.","parameters":{"type":"object","properties":{"reason":{"type":"string"}},"required":["reason"]}}},
     {"type":"function","function":{"name":"finish","description":"Finish the task and summarize completed work, source URLs and anything needing the user's attention.","parameters":{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}}}
 ]
@@ -98,6 +99,7 @@ class ChatBrowserAgent:
         self.state = "idle"
         self.pause_reason = ""
         self.last_summary = ""
+        self.collected_records: list[dict] = []
 
     def emit(self, kind: str, message: str, details: Any = None):
         self.on_event({"type":kind,"message":message,"details":details,"at":time.time()})
@@ -205,11 +207,23 @@ class ChatBrowserAgent:
             return b.inspect()
         if name == "search_web":
             results = b.search(args["query"], int(args.get("limit",8)), args.get("engine","duckduckgo"))
+            self.collected_records.extend({"record_type":"search_result",**item} for item in results)
             return {"query":args["query"],"results":results}
         if name == "inspect_page":
             return b.inspect()
         if name == "extract_page":
-            return b.extract()
+            result = b.extract()
+            self.collected_records.append({
+                "record_type":"page",
+                "url":result.get("url",""),
+                "title":result.get("title",""),
+                "description":result.get("description",""),
+                "emails":result.get("emails",[]),
+                "phones":result.get("phones",[]),
+                "links":result.get("links",[]),
+                "text":result.get("text","")[:12000]
+            })
+            return result
         if name == "click":
             target = str(args["target"])
             kind = args.get("kind","auto")
@@ -253,6 +267,21 @@ class ChatBrowserAgent:
         if name == "take_screenshot":
             path = b.screenshot(args.get("filename"))
             return {"screenshot":str(path),"url":b.page.url}
+        if name == "export_results":
+            if not self.collected_records:
+                raise RuntimeError("No search or page records have been collected yet.")
+            filename = str(args.get("filename") or ("browser-research." + str(args.get("format") or "csv"))).strip()
+            if "/" in filename or "\\" in filename or filename in {"",".",".."} or Path(filename).name != filename:
+                raise RuntimeError("Choose a simple filename without folders or path traversal.")
+            fmt = str(args.get("format") or Path(filename).suffix.lstrip(".") or "csv").lower()
+            if fmt not in {"csv","json"}:
+                raise RuntimeError("Choose CSV or JSON output.")
+            if Path(filename).suffix.lower() not in {".csv",".json"}:
+                filename += "." + fmt
+            if Path(filename).suffix.lower() != "." + fmt:
+                raise RuntimeError("The filename extension must match the chosen format.")
+            saved = save_records(self.collected_records, filename)
+            return {"saved":True,"file":saved.name,"records":len(self.collected_records),"format":fmt,"local_path":str(saved)}
         if name == "request_human_control":
             result = self.wait_for_human(str(args.get("reason","The page needs your attention.")))
             return {"resumed":True,"page":result}
