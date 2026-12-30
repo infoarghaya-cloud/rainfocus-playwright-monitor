@@ -6,19 +6,19 @@ Required profile secrets:
 - APPLICANT_NAME
 - APPLICANT_EMAIL
 - APPLICANT_PHONE
+
+Optional profile secrets (add only when you want the value included):
 - APPLICANT_LOCATION
 - CURRENT_COMPANY
 - LINKEDIN_URL
 - PORTFOLIO_URL
+- OTHER_WEBSITE
 
 Resume secrets:
 - RESUME_B64_PART1
 - RESUME_B64_PART2
 
 Run tools/prepare-resume-secrets.ps1 locally on Windows to split the PDF's base64 into two secret-sized chunks. Do not paste the encoded content into chat or commit it.
-
-Optional:
-- OTHER_WEBSITE
 
 Personal equal-opportunity answers — you must choose the exact answer yourself:
 - EEO_GENDER_RESPONSE
