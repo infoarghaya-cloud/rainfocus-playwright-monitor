@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1020">
+<title>Browser Agent · Python Playwright</title>
+<style>
+:root{color-scheme:dark;--bg:#080e1a;--panel:#111b2d;--panel2:#0b1526;--line:#243751;--text:#eaf1fc;--muted:#98a9c1;--blue:#80b2ff;--green:#55d5a6;--amber:#f0c579;--red:#ff8c92}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% -15%,#233d68 0,transparent 48%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.app{height:100vh;min-height:650px;display:grid;grid-template-columns:minmax(340px,46%) 1fr;grid-template-rows:66px 1fr}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#091322cc;backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(140deg,#8bbaff,#385c9c);display:grid;place-items:center;color:#071329;font-weight:900}.brand h1{font-size:15px;margin:0}.brand p{font-size:11px;margin:1px 0 0;color:var(--muted)}
+.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:#7689a3;display:inline-block;margin-right:6px}.dot.good{background:var(--green)}.dot.bad{background:var(--red)}.dot.wait{background:var(--amber)}
+.chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#0b1423a6}.chat-head{padding:18px 18px 10px}.chat-head h2,.browser-head h2{font-size:14px;margin:0}.chat-head p,.browser-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.messages{flex:1;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:13px}.bubble{max-width:94%;border:1px solid var(--line);background:#121f33;padding:11px 13px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#182b47;border-color:#35557d}.bubble.assistant{align-self:flex-start}.bubble.system{align-self:center;color:var(--muted);font-size:12px;background:transparent;border-style:dashed;max-width:100%}.bubble .who{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);font-weight:800;margin-bottom:4px}
+.composer{padding:14px 16px;border-top:1px solid var(--line);background:#0a1321}.composer textarea{width:100%;height:90px;max-height:180px;resize:vertical;background:#091426;border:1px solid #304562;border-radius:12px;padding:12px;color:var(--text);font:inherit;outline:none}.composer textarea:focus{border-color:var(--blue)}.composer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}.hint{font-size:10px;color:var(--muted)}
+button{border:0;border-radius:9px;padding:9px 13px;font:inherit;font-weight:750;cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--blue);color:#071329}.secondary{background:#1c304b;color:var(--text);border:1px solid #38516f}.warn{background:#f0c579;color:#251806}.danger{background:#482631;color:#ffdfe2;border:1px solid #794452}.small{font-size:11px;padding:7px 10px}
+.browser{display:flex;flex-direction:column;min-width:0;min-height:0}.browser-head{padding:16px 18px;display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.browser-info{min-width:0}.current-url{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-top:5px}.browser-actions{display:flex;flex-wrap:wrap;gap:7px}
+.banner{display:none;margin:12px 16px 0;padding:12px 13px;border-radius:11px;background:#45371755;border:1px solid #e6bc5b7a;color:#f6d999;font-size:12px}.banner.show{display:block}.banner.approval{background:#45252d66;border-color:#e1838b88;color:#ffd9dc}
+.preview-wrap{padding:14px 16px 6px;min-height:230px;flex:1;display:flex;flex-direction:column;min-height:0}.preview-title{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:8px}.preview{width:100%;flex:1;min-height:180px;max-height:52vh;object-fit:contain;object-position:top center;background:#070d17;border:1px solid var(--line);border-radius:12px}
+.activity{height:220px;min-height:150px;border-top:1px solid var(--line);padding:12px 17px;overflow:auto;background:#091322}.activity-head{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:6px}.event{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #1a2940;font-size:11px;overflow-wrap:anywhere}.event-kind{min-width:94px;color:var(--blue);font-weight:800;text-transform:uppercase;font-size:9px;padding-top:2px}.event.warning .event-kind,.event.error .event-kind,.event.human_required .event-kind{color:var(--amber)}.event .at{color:#71849e;min-width:58px}
+footer{padding:8px 16px;color:#72849e;font-size:10px}footer a{color:var(--blue);text-decoration:none}
+@media(max-width:850px){.app{height:auto;min-height:100vh;grid-template-columns:1fr;grid-template-rows:60px auto auto}.chat{min-height:600px;border-right:0;border-bottom:1px solid var(--line)}.browser{min-height:750px}.preview{max-height:none}.browser-head{align-items:flex-start;flex-direction:column}.activity{height:190px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="logo">P</div><div><h1>Browser Agent</h1><p>Python · Playwright · API-connected chat</p></div></div>
+  <div class="pill" id="health"><i class="dot"></i>Connecting to local agent…</div>
+</header>
+<section class="chat">
+  <div class="chat-head"><h2>Chat with your browser agent</h2><p>Describe the task, websites and fields. The agent plans actions and executes them through Playwright.</p></div>
+  <div class="messages" id="messages">
+    <div class="bubble assistant"><div class="who">Browser agent</div>Hi. Tell me what you want to research or do online. I can search multiple websites, extract information, fill forms and prepare applications. I will pause for CAPTCHA, sign-in and final submission approval.</div>
+  </div>
+  <div class="composer">
+    <textarea id="prompt" placeholder="Example: Find 20 cloud consulting companies in Singapore and India. Visit each website, collect its services, public contact email and source URL, then prepare a CSV."></textarea>
+    <div class="composer-foot"><span class="hint">Enter to send · Shift+Enter for new line</span><button class="primary" id="send">Send task ↗</button></div>
+  </div>
+</section>
+<section class="browser">
+  <div class="browser-head">
+    <div class="browser-info"><h2>Live Playwright browser</h2><div class="current-url" id="url">Browser not started</div></div>
+    <div class="browser-actions">
+      <button class="secondary small" id="open">Open browser</button>
+      <button class="warn small" id="take">Take control</button>
+      <button class="primary small" id="resume">Resume agent</button>
+      <button class="danger small" id="stop">Stop</button>
+    </div>
+  </div>
+  <div class="banner" id="handoff"></div>
+  <div class="banner approval" id="approval"></div>
+  <div class="preview-wrap">
+    <div class="preview-title"><span>Current browser screenshot</span><button class="secondary small" id="snap">Refresh screenshot</button></div>
+    <img class="preview" id="screen" alt="Current Playwright browser view">
+  </div>
+  <div class="activity">
+    <div class="activity-head"><span>Agent activity and tool calls</span><span id="taskstate">IDLE</span></div>
+    <div id="events"><div class="event"><span class="event-kind">INFO</span><span>Waiting for your task.</span></div></div>
+  </div>
+  <footer>API key is read from the local .env file and is never shown in this page. Prompts and relevant page content are sent to your configured model provider. Browser actions remain local.</footer>
+</section>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let lastEventCount = 0;
+  let polling = false;
+  const addBubble = (role, text) => {
+    const box=document.createElement('div'); box.className='bubble '+role;
+    const who=document.createElement('div'); who.className='who'; who.textContent=role==='user'?'You':role==='assistant'?'Browser agent':'System';
+    const body=document.createElement('div'); body.textContent=text;
+    box.append(who,body); $('messages').append(box); $('messages').scrollTop=$('messages').scrollHeight;
+  };
+  async function api(url,method='GET',body=null){
+    const options={method,cache:'no-store',headers:{'Content-Type':'application/json'}};
+    if(body) options.body=JSON.stringify(body);
+    const response=await fetch(url,options);
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error||('HTTP '+response.status));
+    return data;
+  }
+  function showEvents(events){
+    const root=$('events'); root.replaceChildren();
+    if(!events.length){const e=document.createElement('div');e.textContent='Waiting for actions…';root.append(e);return;}
+    for(const ev of events.slice(-80)){
+      const row=document.createElement('div');row.className='event '+(ev.type||'');
+      const kind=document.createElement('span');kind.className='event-kind';kind.textContent=String(ev.type||'event').replaceAll('_',' ');
+      const at=document.createElement('span');at.className='at';at.textContent=ev.at?new Date(ev.at*1000).toLocaleTimeString():'';
+      const msg=document.createElement('span');msg.textContent=ev.message||'';
+      row.append(kind,at,msg);root.append(row);
+    }
+  }
+  async function refresh(){
+    if(polling)return; polling=true;
+    try{
+      const s=await api('/api/status');
+      $('health').innerHTML='<i class="dot '+(s.api_configured?'good':'bad')+'"></i>'+(s.api_configured?'API key configured · '+s.model:'API key missing in local .env');
+      $('url').textContent=s.current_url||'Browser not started';
+      $('taskstate').textContent=String(s.runner_state||s.task.status||'idle').replaceAll('_',' ').toUpperCase();
+      if(s.events.length!==lastEventCount){
+        showEvents(s.events); lastEventCount=s.events.length;
+        for(const e of s.events.slice(Math.max(0,lastEventCount-5))){
+          if(e.type==='assistant') addBubble('assistant',e.message);
+        }
+      }
+      const waiting=s.runner_state==='waiting_for_human';
+      const approving=s.runner_state==='waiting_for_approval' && s.pending_action;
+      $('handoff').classList.toggle('show',waiting);
+      $('handoff').textContent=waiting?'MANUAL CONTROL REQUIRED: '+(s.pause_reason||'Use the visible Chromium window to sign in or complete the verification. Then click Resume agent. The agent will inspect the page before continuing.':'';
+      $('approval').classList.toggle('show',Boolean(approving));
+      $('approval').replaceChildren();
+      if(approving){
+        const info=document.createElement('div');info.textContent='FINAL ACTION NEEDS YOUR APPROVAL — '+s.pending_action.target+' on '+s.pending_action.url;
+        const yes=document.createElement('button');yes.className='warn small';yes.textContent='Approve & click';
+        yes.addEventListener('click',()=>decision('approve'));
+        const no=document.createElement('button');no.className='secondary small';no.textContent='Deny';
+        no.addEventListener('click',()=>decision('deny'));
+        const line=document.createElement('div');line.style.display='flex';line.style.gap='8px';line.style.flexWrap='wrap';line.style.marginTop='8px';line.append(yes,no);
+        $('approval').append(info,line);
+      }
+      if(s.browser_ready){$('screen').src='/api/screenshot?t='+Date.now();}
+      $('resume').disabled=!waiting;
+      $('take').disabled=!['running'].includes(s.runner_state);
+      $('stop').disabled=!['running','waiting_for_human','waiting_for_approval'].includes(s.runner_state);
+      $('send').disabled=['running','waiting_for_human','waiting_for_approval'].includes(s.runner_state);
+    }catch(e){$('health').innerHTML='<i class="dot bad"></i>Local Python agent offline';}
+    finally{polling=false;}
+  }
+  async function decision(choice){
+    try{await api('/api/control/approval','POST',{decision:choice});addBubble('system',choice==='approve'?'You approved the requested final action.':'You denied the requested final action.');await refresh();}
+    catch(e){addBubble('system',e.message);}
+  }
+  async function send(){
+    const text=$('prompt').value.trim();if(!text)return;
+    $('prompt').value='';addBubble('user',text);
+    try{await api('/api/chat','POST',{message:text});}
+    catch(e){addBubble('system',e.message);}
+    refresh();
+  }
+  $('send').addEventListener('click',send);
+  $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  $('open').addEventListener('click',async()=>{try{await api('/api/browser/open','POST',{});addBubble('system','Visible Chromium browser opened.');refresh();}catch(e){addBubble('system',e.message);}});
+  $('take').addEventListener('click',async()=>{try{await api('/api/control/pause','POST',{});addBubble('system','Manual control requested. Use the visible Chromium window; then press Resume agent.');}catch(e){addBubble('system',e.message);}});
+  $('resume').addEventListener('click',async()=>{try{await api('/api/control/resume','POST',{});addBubble('system','Resume requested. The agent will inspect the current page.');}catch(e){addBubble('system',e.message);}});
+  $('stop').addEventListener('click',async()=>{try{await api('/api/control/cancel','POST',{});addBubble('system','Stop requested.');}catch(e){addBubble('system',e.message);}});
+  $('snap').addEventListener('click',()=>{$('screen').src='/api/screenshot?t='+Date.now();});
+  refresh();setInterval(refresh,1200);
+})();
+</script>
+</body>
+</html>
