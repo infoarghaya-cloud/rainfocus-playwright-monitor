@@ -26,6 +26,10 @@ jobs:
         run: |
           node --check api/run.js
           node --check api/status.js
+          node --check api/auth/start.js
+          node --check api/auth/callback.js
+          node --check api/auth/session.js
+          node --check api/auth/logout.js
           node --check lib/github.js
       - name: Test dashboard API
         run: npm test
