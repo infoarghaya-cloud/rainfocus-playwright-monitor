@@ -1,24 +1,28 @@
 # Playwright Control Center — Vercel dashboard
 
-This is a small authenticated control panel for the existing GitHub Actions Playwright runner. **Vercel hosts the dashboard and API only. Playwright browsers run on GitHub-hosted runners.** Chromium, Firefox and WebKit are installed by the selected GitHub Actions workflow.
+Vercel hosts this dashboard and its small API. Playwright browser processes run on GitHub-hosted Actions runners (Chromium, Firefox or WebKit); they are not bundled into Vercel Functions.
 
-## Deploy
+## Live deployment
 
-1. Connect the GitHub repository `infoarghaya-cloud/rainfocus-playwright-monitor` to Vercel.
-2. Create a new Vercel project and choose this repository.
-3. Set **Root Directory** to `vercel-dashboard`.
-4. Framework preset: **Other**. Build command: `npm run build`. Output directory: `public`.
-5. Add these Production environment variables (also Preview only if needed):
-   - `GITHUB_ACTIONS_TOKEN`: a GitHub fine-grained personal access token restricted to this repository, with **Actions: Read and write**. This is used only by the server-side API to trigger and read workflow runs.
-   - `DASHBOARD_ACCESS_TOKEN`: a long random dashboard access key. Generate locally with `openssl rand -hex 32`.
-6. Deploy. The dashboard is served from `/index.html`.
+Project: `playwright-control-center`
+Production URL: https://playwright-control-center-arghya7.vercel.app
 
-## GitHub applicant secrets
+## Use the dashboard
 
-The application workflow still reads the applicant name, email, phone, selected resume and applicant-chosen EEO responses from **GitHub repository Actions Secrets**. Do not put these values or the resume into Vercel. Configure them in:
+1. Open the production URL.
+2. Create a GitHub fine-grained personal access token at https://github.com/settings/personal-access-tokens/new.
+3. Restrict the token to the `infoarghaya-cloud/rainfocus-playwright-monitor` repository and grant **Actions: Read and write**.
+4. Paste the token into the dashboard. It remains in the current page's memory only; it is sent over HTTPS to the Vercel API and is not saved in Vercel environment variables or browser storage.
+5. Select RainFocus, Yoda or both, and choose Chromium, Firefox or WebKit. Click **Run Playwright**. Use **Refresh status** to inspect recent workflow runs.
+
+The serverless API does not log or persist the GitHub token. The token is used to read workflow runs and dispatch the repository's existing `.github/workflows/application-agent.yml` workflow.
+
+## Applicant secrets
+
+Personal profile details, resume content and applicant-chosen EEO responses stay in GitHub repository Actions Secrets, never in Vercel. Configure them here:
 https://github.com/infoarghaya-cloud/rainfocus-playwright-monitor/settings/secrets/actions
 
-Required GitHub secrets:
+Required for a complete application run:
 - `APPLICANT_NAME`
 - `APPLICANT_EMAIL`
 - `APPLICANT_PHONE`
@@ -30,15 +34,4 @@ Required GitHub secrets:
 - `EEO_VETERAN_RESPONSE`
 - `EEO_DISABILITY_RESPONSE`
 
-Never guess the applicant's EEO responses. Leave any unanswered declaration unset and the agent will stop.
-
-## How it works
-
-- `POST /api/run` validates the target and browser, prevents starting another run while one is queued/running, then dispatches `.github/workflows/application-agent.yml` on `main`.
-- `POST /api/status` returns the last 10 workflow runs, with no secrets or applicant form values.
-- The dashboard access key is sent in an HTTPS request header and compared server-side. It is held in page memory only; the UI does not write it to localStorage.
-- The GitHub token and dashboard key must be Vercel environment variables. Never commit either one.
-
-## Important boundary
-
-Do not install Playwright browsers in Vercel Functions. The browser engines, employer navigation, application form and CAPTCHA stop point stay in GitHub Actions. Vercel functions only authenticate, dispatch the workflow and read its status. CAPTCHA or access restrictions are not bypassed.
+Do not guess EEO responses. Missing required applicant inputs stop the runner. CAPTCHA or anti-bot challenges also stop the runner; they are not bypassed.
