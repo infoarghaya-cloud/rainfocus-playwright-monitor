@@ -1,11 +1,12 @@
 'use strict';
 
-const OWNER = 'infoarghaya-cloud';
-const REPO = 'rainfocus-playwright-monitor';
-const WORKFLOW = 'application-agent.yml';
-const API_ROOT = 'https://api.github.com';
+import crypto from 'node:crypto';
 
-function json(res, status, payload) {
+export const OWNER = 'infoarghaya-cloud';
+export const REPO = 'rainfocus-playwright-monitor';
+export const WORKFLOW = 'application-agent.yml';
+
+export function json(res, status, payload) {
   res.status(status);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -13,14 +14,13 @@ function json(res, status, payload) {
 }
 
 function safeEqual(a, b) {
-  const crypto = require('node:crypto');
   if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
-function authenticate(req, res) {
+export function authenticate(req, res) {
   const expected = process.env.DASHBOARD_ACCESS_TOKEN;
   if (!expected) {
     json(res, 503, { error: 'Dashboard is not configured. Set DASHBOARD_ACCESS_TOKEN in Vercel.' });
@@ -34,7 +34,7 @@ function authenticate(req, res) {
   return true;
 }
 
-async function github(path, options = {}) {
+export async function github(path, options = {}) {
   const token = process.env.GITHUB_ACTIONS_TOKEN;
   if (!token) {
     const error = new Error('GitHub connection is not configured. Set GITHUB_ACTIONS_TOKEN in Vercel.');
@@ -42,7 +42,7 @@ async function github(path, options = {}) {
     throw error;
   }
 
-  const response = await fetch(API_ROOT + path, {
+  const response = await fetch('https://api.github.com' + path, {
     ...options,
     headers: {
       Accept: 'application/vnd.github+json',
@@ -64,5 +64,3 @@ async function github(path, options = {}) {
   }
   return data;
 }
-
-module.exports = { OWNER, REPO, WORKFLOW, json, authenticate, github };
