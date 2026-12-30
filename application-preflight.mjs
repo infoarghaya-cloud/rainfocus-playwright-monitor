@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const targets = [
   { employer: 'RainFocus', role: 'CloudOps Engineer (Remote)', url: 'https://jobs.lever.co/rainfocus/18437c65-1f98-4017-bb26-6daaff59f03d/apply' },
   { employer: 'Yoda Technologies', role: 'AWS/Azure Cloud Operations L2 Engineer', url: 'https://in.indeed.com/viewjob?jk=f15de8fbc1846e83' },
+  { employer: 'Yoda Technologies official website', role: 'Careers / direct application route check', url: 'https://www.yoda-tech.com/' },
 ];
 const browser = await chromium.launch({ headless: true });
 const results = [];
