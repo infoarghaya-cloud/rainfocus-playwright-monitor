@@ -1,83 +1,97 @@
-# Python Browser Agent (No AI API)
+# Python Browser Agent — Chat + Playwright
 
-A Python-first browser automation agent. Playwright controls a real Chromium browser and Python performs search-result parsing, page inspection, contact extraction, CSV/JSON export, and reusable browser workflows.
+A local-first Python browser agent with a chatbot interface. A configured AI model plans browser operations by returning structured tool calls; Python validates and executes those actions through a real, visible Playwright Chromium browser.
 
-**No TinyFish. No Ollama. No remote LLM API. No search API. No GitHub token.** Search is performed by opening an ordinary search-engine website in Chromium and reading the visible results, not by calling a search API.
+## Architecture
 
-## What it does
+- Chat UI: local web application at http://127.0.0.1:8788
+- Agent / orchestration: Python
+- Browser: Playwright for Python + Chromium, running on your PC
+- Model: any OpenAI-compatible Chat Completions endpoint that supports tool/function calling
+- Web search: regular search-engine webpages opened in Chromium; no separate search API
+- Outputs: page data, URLs, screenshots, CSV and JSON
 
-- Search the web through DuckDuckGo HTML or Bing in a browser.
-- Open result pages and extract page title, description, visible text, links, email addresses and phone-number candidates.
-- Save results to CSV or JSON for Excel and other tools.
-- Open pages, inspect controls, click ordinary links/buttons, fill labelled fields, take screenshots, and run multi-step JSON workflows.
-- Keep a persistent browser profile so you can manually sign in to websites in the visible browser.
+The model does not run arbitrary generated Python source code. It selects from a fixed set of browser tools; Python validates the arguments and performs the actual operations. This is safer and easier to audit than executing generated source code in the background.
 
-## Windows installation
+## Windows setup
 
-Requirements: Windows 10/11 and Python 3.10 or newer.
+Requirements: Windows 10/11, Python 3.10+ and an API key from a compatible model provider.
 
-1. Extract this folder.
-2. Open PowerShell in \`python-browser-agent\`.
-3. Run:
+1. Extract this folder and open PowerShell inside python-browser-agent.
+2. Install the environment and Chromium:
 
-\`\`\`powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\install-windows.ps1
-\`\`\`
+    Set-ExecutionPolicy -Scope Process Bypass
+    .\install-windows.ps1
 
-4. Start the interactive agent:
+3. The installer creates .env from .env.template if it does not exist. Open .env and configure:
 
-\`\`\`powershell
-.\start-windows.ps1
-\`\`\`
+    AI_API_KEY=your_provider_key
+    AI_BASE_URL=https://api.openai.com/v1
+    AI_MODEL=gpt-4o-mini
+    HOST=127.0.0.1
+    PORT=8788
+    BROWSER_HEADLESS=false
 
-The first run opens Chromium. Sign in manually when required; this profile is stored locally in \`.browser-profile\`.
+Use a model that supports OpenAI-compatible chat completions and function/tool calling. For another compatible provider, change AI_BASE_URL and AI_MODEL to the values from that provider's documentation. The application key stays in this local .env file and is not sent to the browser UI.
 
-## Commands
+4. Start the chatbot:
 
-\`\`\`powershell
-# Interactive prompt
-.\.venv\Scripts\python.exe .\agent.py interactive
+    .\start-chat-windows.ps1
 
-# Search using the browser and save result titles/links/snippets
-.\.venv\Scripts\python.exe .\agent.py search "cloud engineer jobs Bengaluru" --limit 10
+5. The UI opens at http://127.0.0.1:8788 and a visible Chromium browser opens on your PC.
 
-# Search, visit up to 8 results, extract contact candidates and save CSV
-.\.venv\Scripts\python.exe .\agent.py search "cloud consulting companies Bengaluru" --limit 8 --visit --output companies.csv
+To use the deterministic command mode without a model API:
 
-# Open one URL, extract page information and save JSON
-.\.venv\Scripts\python.exe .\agent.py visit "https://example.com" --output page.json
+    .\start-windows.ps1
 
-# Run a reusable workflow
-.\.venv\Scripts\python.exe .\agent.py workflow .\workflow.example.json
-\`\`\`
+## Chat tasks
 
-Outputs are saved in the \`output\` folder. You can open CSV files directly in Excel.
+Examples you can paste into the chatbot:
 
-## Interactive commands
+- Search for 20 cloud consulting companies in Singapore and India. Open several websites, collect the company name, service summary, public contact email and source URL, then save the findings as CSV.
+- Open these three websites in separate tabs, compare their cloud services and pricing pages, and prepare a comparison table.
+- Open this job application page, inspect all required fields, and fill only the details I provide. Stop before the final Apply/Submit action and show me what is ready.
+- Find the official contact page for each company in this list and record the public contact details.
 
-- \`search cloud consulting companies Bengaluru\`
-- \`open https://example.com\`
-- \`inspect\`
-- \`click link:About\`
-- \`click button:Search\`
-- \`fill Search=cloud engineer\`
-- \`extract\`
-- \`screenshot\`
-- \`quit\`
+## Browser tools
 
-## Workflow file
+The model may call these Python operations: open URL, open new tab, list/switch tabs, search web, inspect page, extract public page data, click, fill labelled fields, select dropdown options, scroll, wait and take screenshots.
 
-A workflow is a JSON file with ordered steps. Supported actions: \`search\`, \`research\`, \`open\`, \`inspect\`, \`click\`, \`fill\`, \`screenshot\`, \`extract\`, \`save\`, and \`wait\`. See \`workflow.example.json\`.
+The agent can browse multiple websites in one task. It keeps one local browser profile so the user can manually sign in to permitted sites.
 
-## Important limitation
+## Manual control and CAPTCHA
 
-This is deterministic Python automation, not a general-purpose reasoning LLM. Without a local or hosted language model, it cannot reliably turn every free-form sentence into a complex plan. Use the interactive commands or edit a workflow JSON file for repeatable tasks. This design intentionally avoids any AI API and paid model dependency.
+The browser is visible. When a CAPTCHA, bot check or verification challenge is detected, the agent pauses and displays a manual-control notice. Use the real Chromium window to complete a permitted check yourself, then click Resume agent in the chat UI. The agent inspects the page again before continuing.
 
-## Safety / access
+The Take control button also pauses automation between browser actions so you can use the browser yourself. This is a human handoff, not CAPTCHA solving or bypass.
 
-- The browser is visible by default and the profile is stored on your own PC.
-- CAPTCHA, bot checks, paywalls and access controls are not bypassed. Stop and complete permitted human verification yourself.
-- Payments, purchases, transfers and deletions are blocked. Final submissions and outbound messages stop for human review.
-- Do not use the agent to collect data you are not authorized to access. Respect site terms, privacy laws, robots rules and rate limits. Keep requests modest and review extracted contact details before outreach.
-- Playwright and Python packages are installed from their normal package repositories; after install, the automation itself does not need an AI/search API key.
+## Applications and approvals
+
+The agent can inspect an application and fill form fields using facts you explicitly provide. It does not guess missing applicant details, answers to EEO or legal declarations, or consent. It will not enter passwords or one-time verification codes; sign in manually.
+
+Final submissions and outbound messages pause for an explicit Approve & click action in the dashboard. Payments, purchases, money transfers, deletions, cancellations and other destructive actions are blocked. Verify the employer/site and all entries before approving a submission.
+
+## API and privacy
+
+- The model provider receives your chat prompt and relevant webpage content needed to plan actions. Do not use this with pages or data you are not comfortable sharing with the configured provider.
+- The API key is read server-side from .env; it is never exposed to the browser front-end or written to task logs.
+- The browser profile and output files remain on your PC in .browser-profile/ and output/.
+- The local server binds only to 127.0.0.1. Do not expose it directly to the public internet.
+- Search itself is performed by browser navigation to ordinary search websites. Search results and target websites may impose their own terms, rate limits or access restrictions. Respect them and keep automation modest.
+- CAPTCHA, bot checks, login challenges, paywalls and access controls are not bypassed.
+
+## Outputs and scripts
+
+Outputs are written to the output/ folder. CSV files open in Excel.
+
+Command mode examples:
+
+    .\.venv\Scripts\python.exe .\agent.py search "cloud engineer jobs Bengaluru" --limit 10
+    .\.venv\Scripts\python.exe .\agent.py search "cloud consulting companies Singapore" --limit 8 --visit --output companies.csv
+    .\.venv\Scripts\python.exe .\agent.py visit "https://example.com" --output page.json
+    .\.venv\Scripts\python.exe .\agent.py workflow .\workflow.example.json
+    python -m unittest discover -v
+
+## Limits
+
+This is a practical browser agent, not a guarantee that every website can be automated. Layouts, login walls, dynamic pages and model tool-calling quality vary. It supports one active task and one local browser context at a time. Keep the computer awake while a task runs. The model API provider may charge for inference; browser automation does not incur a TinyFish browser-session fee.
