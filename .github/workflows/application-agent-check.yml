@@ -1,0 +1,25 @@
+name: Application agent syntax check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'application-agent.mjs'
+      - 'package.json'
+      - '.github/workflows/application-agent.yml'
+      - '.github/workflows/application-agent-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check application-agent.mjs
