@@ -1,7 +1,3 @@
-'use strict';
-
-import crypto from 'node:crypto';
-
 export const OWNER = 'infoarghaya-cloud';
 export const REPO = 'rainfocus-playwright-monitor';
 export const WORKFLOW = 'application-agent.yml';
@@ -13,41 +9,22 @@ export function json(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
+export function requireGithubToken(req, res) {
+  const token = req.headers['x-github-token'];
+  if (typeof token !== 'string' || token.length < 20 || token.length > 300) {
+    json(res, 401, { error: 'Enter a valid GitHub fine-grained access token.' });
+    return null;
+  }
+  return token;
 }
 
-export function authenticate(req, res) {
-  const expected = process.env.DASHBOARD_ACCESS_TOKEN;
-  if (!expected) {
-    json(res, 503, { error: 'Dashboard is not configured. Set DASHBOARD_ACCESS_TOKEN in Vercel.' });
-    return false;
-  }
-  const supplied = req.headers['x-dashboard-token'];
-  if (!safeEqual(supplied, expected)) {
-    json(res, 401, { error: 'Access key is invalid.' });
-    return false;
-  }
-  return true;
-}
-
-export async function github(path, options = {}) {
-  const token = process.env.GITHUB_ACTIONS_TOKEN;
-  if (!token) {
-    const error = new Error('GitHub connection is not configured. Set GITHUB_ACTIONS_TOKEN in Vercel.');
-    error.status = 503;
-    throw error;
-  }
-
+export async function github(token, path, options = {}) {
   const response = await fetch('https://api.github.com' + path, {
     ...options,
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: 'Bearer ' + token,
-      'X-GitHub-Api-Version': '2026-03-10',
+      'X-GitHub-Api-Version': '2022-11-28',
       ...(options.headers || {})
     },
     cache: 'no-store'
