@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import runHandler from '../api/run.js';
 import statusHandler from '../api/status.js';
+import { testSessionCookieValue } from '../lib/github.js';
 
 function mockResponse() {
   return {
@@ -14,18 +15,29 @@ function mockResponse() {
   };
 }
 
-function makeRequest(method, body = {}, token = 'test-github-token-for-unit-tests') {
-  return { method, body, headers: { 'x-github-token': token } };
+function makeRequest(method, body = {}, authenticated = true) {
+  const headers = {};
+  if (authenticated) {
+    process.env.SESSION_SECRET = 'test-session-secret-with-at-least-32-characters';
+    const cookie = testSessionCookieValue({
+      accessToken: 'mock-github-user-access-token',
+      login: 'infoarghaya-cloud',
+      name: 'Test User',
+      expiresAt: Date.now() + 60 * 60 * 1000
+    });
+    headers.cookie = 'gh_session=' + cookie;
+  }
+  return { method, body, headers };
 }
 
-test('rejects requests without the dashboard access key', async () => {
+test('rejects requests without a GitHub sign-in session', async () => {
     const originalFetch = global.fetch;
   global.fetch = async () => { throw new Error('Fetch should not be called'); };
   try {
     const res = mockResponse();
-    await runHandler(makeRequest('POST', { target: 'rainfocus', browser_engine: 'chromium' }, ''), res);
+    await runHandler(makeRequest('POST', { target: 'rainfocus', browser_engine: 'chromium' }, false), res);
     assert.equal(res.statusCode, 401);
-    assert.match(res.body, /valid GitHub fine-grained access token/);
+    assert.match(res.body, /Sign in with the authorized GitHub account/);
   } finally {
     global.fetch = originalFetch;
   }
@@ -48,7 +60,7 @@ test('rejects invalid target and browser selections', async () => {
 });
 
 test('does not dispatch when another application run is active', async () => {
-      const originalFetch = global.fetch;
+  const originalFetch = global.fetch;
   let calls = 0;
   global.fetch = async () => {
     calls++;
