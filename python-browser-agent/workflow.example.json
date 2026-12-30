@@ -1,0 +1,6 @@
+{
+  "steps": [
+    {"action": "research", "query": "cloud consulting companies Bengaluru contact email", "limit": 8, "engine": "duckduckgo", "visit": true},
+    {"action": "save", "output": "bengaluru-cloud-companies.csv"}
+  ]
+}
