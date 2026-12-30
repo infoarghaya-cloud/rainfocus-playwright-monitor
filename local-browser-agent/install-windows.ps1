@@ -8,6 +8,7 @@ $major = [int]($versionText.Split('.')[0])
 if ($major -lt 20) { throw "Node.js 20+ is required. Current version: $versionText" }
 
 Set-Location $PSScriptRoot
+if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
 Write-Host "Installing Node dependencies..." -ForegroundColor Cyan
 npm install
 Write-Host "Installing Playwright Chromium..." -ForegroundColor Cyan
