@@ -1,8 +1,6 @@
-'use strict';
+import { OWNER, REPO, WORKFLOW, json, authenticate, github } from '../lib/github.js';
 
-const { OWNER, REPO, WORKFLOW, json, authenticate, github } = require('../lib/github');
-
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Method not allowed.' });
@@ -27,4 +25,4 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     return json(res, error.status || 502, { error: error.message || 'Could not read workflow status.' });
   }
-};
+}
