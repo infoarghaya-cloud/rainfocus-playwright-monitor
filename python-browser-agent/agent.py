@@ -18,7 +18,7 @@ PROFILE = ROOT / ".browser-profile"
 OUTPUT = ROOT / "output"
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d{1,3}[\s().-]*)?(?:\d[\s().-]*){8,13}\d(?!\w)")
-CHALLENGE_RE = re.compile(r"captcha|verify you are human|unusual traffic|robot check|automated queries", re.I)
+CHALLENGE_RE = re.compile(r"captcha|recaptcha|hcaptcha|verify you are human|unusual traffic|robot check|automated queries|security verification|are you a robot", re.I)
 
 class HumanHandoffRequired(RuntimeError):
     """The browser needs a person to complete a permitted verification or sign-in."""
@@ -89,7 +89,19 @@ class PythonBrowserAgent:
             body = self._page().locator("body").inner_text(timeout=2500)
         except PlaywrightTimeoutError:
             body = ""
-        if CHALLENGE_RE.search(body[:12000]):
+        try:
+            frames = self._page().locator("iframe").evaluate_all(
+                "(items) => items.map(x => [x.title, x.name, x.src].join(' ')).join(' ')"
+            )
+        except Exception:
+            frames = ""
+        try:
+            widgets = self._page().locator(
+                "[data-sitekey], .g-recaptcha, .h-captcha, iframe[src*='captcha'], iframe[title*='captcha' i]"
+            ).count()
+        except Exception:
+            widgets = 0
+        if CHALLENGE_RE.search(body[:12000]) or CHALLENGE_RE.search(str(frames)) or widgets:
             raise HumanHandoffRequired("A CAPTCHA or anti-bot verification was detected. Take control of the visible browser, complete the check yourself if permitted, then resume the agent.")
 
     def open(self, url: str) -> dict:
@@ -193,7 +205,7 @@ class PythonBrowserAgent:
                 loc = page.get_by_text(target, exact=False).first
         if loc.count() == 0:
             raise RuntimeError("Could not find a visible target matching: " + target)
-        info = loc.evaluate("el=>({text:(el.innerText||el.getAttribute('aria-label')||el.title||'').trim(),type:el.getAttribute('type')||'',tag:el.tagName.toLowerCase(),disabled:!!el.disabled})")
+        info = loc.evaluate("el=>{const target=el.closest('button,a[href],input[type=submit],input[type=button],[role=button]')||el;return {text:(target.innerText||target.getAttribute('aria-label')||target.title||target.value||'').trim(),type:target.getAttribute('type')||'',tag:target.tagName.toLowerCase(),disabled:!!target.disabled}}")
         if info["disabled"]:
             raise RuntimeError("That control is disabled.")
         risk = classify_action(info["text"] or target, info["type"], info["tag"])
