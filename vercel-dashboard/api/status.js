@@ -1,14 +1,16 @@
-import { OWNER, REPO, WORKFLOW, json, authenticate, github } from '../lib/github.js';
+import { OWNER, REPO, WORKFLOW, json, requireGithubToken, github } from '../lib/github.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Method not allowed.' });
   }
-  if (!authenticate(req, res)) return;
+  const token = requireGithubToken(req, res);
+  if (!token) return;
 
   try {
     const result = await github(
+      token,
       '/repos/' + OWNER + '/' + REPO + '/actions/workflows/' + WORKFLOW + '/runs?per_page=10'
     );
     const runs = (result.workflow_runs || []).map(run => ({
