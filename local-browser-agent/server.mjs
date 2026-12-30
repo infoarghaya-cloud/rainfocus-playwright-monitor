@@ -47,9 +47,11 @@ function publicTask(task) {
   };
 }
 
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', async (req, res) => {
+  const requestedModel = String(req.query.model || agent.model);
+  if (!/^[a-zA-Z0-9_.:-]{1,100}$/.test(requestedModel)) return res.status(400).json({ error: 'Invalid model name.' });
   try {
-    const ollama = await agent.checkOllama();
+    const ollama = await agent.checkOllama(requestedModel);
     return res.json({ ok: true, browserAgent: 'ready', ollama, browserLaunched: Boolean(agent.context) });
   } catch (error) {
     return res.status(503).json({ ok: false, browserAgent: 'ready', ollama: { ok: false, error: error.message }, browserLaunched: Boolean(agent.context) });
