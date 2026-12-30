@@ -1,0 +1,17 @@
+{
+  "name": "local-browser-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A local-first, self-hosted browser agent powered by Playwright and Ollama.",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check agent.mjs && node --check lib/policy.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "playwright": "^1.56.1"
+  }
+}
