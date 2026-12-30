@@ -19,6 +19,13 @@ OUTPUT = ROOT / "output"
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d{1,3}[\s().-]*)?(?:\d[\s().-]*){8,13}\d(?!\w)")
 CHALLENGE_RE = re.compile(r"captcha|verify you are human|unusual traffic|robot check|automated queries", re.I)
+
+class HumanHandoffRequired(RuntimeError):
+    """The browser needs a person to complete a permitted verification or sign-in."""
+
+class HumanApprovalRequired(RuntimeError):
+    """A final form submission or external message needs explicit user approval."""
+
 BLOCKED_RE = re.compile(r"\b(pay|payment|purchase|buy now|place order|checkout|transfer|delete|remove|cancel subscription|publish|confirm order)\b", re.I)
 REVIEW_RE = re.compile(r"\b(submit|apply now|send message|send email|book now|confirm booking|finalize|post comment)\b", re.I)
 
@@ -83,7 +90,7 @@ class PythonBrowserAgent:
         except PlaywrightTimeoutError:
             body = ""
         if CHALLENGE_RE.search(body[:12000]):
-            raise RuntimeError("CAPTCHA or anti-bot check detected. Stopped; complete any permitted human verification yourself.")
+            raise HumanHandoffRequired("A CAPTCHA or anti-bot verification was detected. Take control of the visible browser, complete the check yourself if permitted, then resume the agent.")
 
     def open(self, url: str) -> dict:
         page = self._page()
@@ -105,7 +112,7 @@ class PythonBrowserAgent:
               .filter(visible).slice(0,100).map(el => ({
                 tag:el.tagName.toLowerCase(), role:el.getAttribute('role')||'',
                 type:el.getAttribute('type')||'',
-                text:clean(el.innerText||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.value),
+                text:clean(el.innerText||el.getAttribute('aria-label')||el.getAttribute('placeholder')),
                 href:el.tagName==='A'?el.href:'', placeholder:clean(el.getAttribute('placeholder'))
               }));
             return {title:document.title,url:location.href,
@@ -170,7 +177,7 @@ class PythonBrowserAgent:
         data["phones"] = unique(PHONE_RE.findall(data["text"]))
         return data
 
-    def click(self, target: str, kind: str = "auto") -> dict:
+    def click(self, target: str, kind: str = "auto", approved: bool = False) -> dict:
         page = self._page()
         if kind == "button":
             loc = page.get_by_role("button", name=target, exact=False).first
@@ -192,8 +199,8 @@ class PythonBrowserAgent:
         risk = classify_action(info["text"] or target, info["type"], info["tag"])
         if risk == "blocked":
             raise RuntimeError("Safety stop: payment, purchase, deletion and irreversible actions are blocked.")
-        if risk == "human_review":
-            raise RuntimeError("Human review required: stopped before a final submission or outbound message.")
+        if risk == "human_review" and not approved:
+            raise HumanApprovalRequired("Human approval is required before a final submission or outbound message.")
         loc.click()
         page.wait_for_timeout(450)
         self._check_challenge()
