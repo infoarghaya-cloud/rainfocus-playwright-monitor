@@ -27,7 +27,7 @@ class HumanApprovalRequired(RuntimeError):
     """A final form submission or external message needs explicit user approval."""
 
 BLOCKED_RE = re.compile(r"\b(pay|payment|purchase|buy now|place order|checkout|transfer|delete|remove|cancel subscription|publish|confirm order)\b", re.I)
-REVIEW_RE = re.compile(r"\b(submit|apply now|send message|send email|book now|confirm booking|finalize|post comment)\b", re.I)
+REVIEW_RE = re.compile(r"\b(submit|apply|send(?: message| email)?|book now|confirm booking|finalize|post comment)\b", re.I)
 
 
 def validate_http_url(value: str) -> str:
