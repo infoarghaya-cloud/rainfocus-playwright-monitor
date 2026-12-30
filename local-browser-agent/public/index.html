@@ -71,7 +71,8 @@
   }
   async function health() {
     try {
-      const data = await request('/api/health', { method: 'GET', headers: {} });
+      const selectedModel = encodeURIComponent($('model').value.trim() || 'qwen2.5:7b');
+      const data = await request('/api/health?model=' + selectedModel, { method: 'GET', headers: {} });
       const okay = data.ollama?.ok && data.ollama?.modelAvailable;
       $('connection').innerHTML = '<i class="dot ' + (okay ? 'ok' : 'bad') + '"></i>' + (okay ? 'Ollama ready · model loaded' : (data.ollama?.error || 'Model not downloaded'));
       if (!data.ollama?.modelAvailable && data.ollama?.ok) say('Ollama is running, but the default model is not downloaded. Run: ollama pull ' + $('model').value, 'bad');
@@ -113,7 +114,7 @@
     catch (error) { say(error.message, 'bad'); }
   });
   $('refresh').addEventListener('click', async () => { await health(); await updateState().catch(() => {}); say('Local status refreshed.'); });
-  $('model').addEventListener('change', () => { say('The selected model will be used for the next task. It must already be downloaded in Ollama.'); });
+  $('model').addEventListener('change', () => { health(); });
   health(); updateState().catch(() => {});
   setInterval(() => { if (!currentTask) updateState().catch(() => {}); }, 5000);
 })();
