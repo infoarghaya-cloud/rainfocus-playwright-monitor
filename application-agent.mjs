@@ -108,7 +108,7 @@ async function applyRainFocus(browser) {
     { key: 'EEO_ETHNICITY_RESPONSE', label: 'Ethnicity', identify: labels => labels.some(x => /not hispanic or latino/i.test(x)) },
     { key: 'EEO_RACE_RESPONSE', label: 'Race', identify: labels => labels.some(x => /black or african american/i.test(x)) && labels.some(x => /two or more races/i.test(x)) },
     { key: 'EEO_VETERAN_RESPONSE', label: 'Veteran status', identify: labels => labels.some(x => /protected veteran/i.test(x)) },
-    { key: 'EEO_DISABILITY_RESPONSE', label: 'Disability', identify: labels => labels.some(x => /history\/record of having a disability/i.test(x)) }
+    { key: 'EEO_DISABILITY_RESPONSE', label: 'Disability', identify: labels => labels.some(x => /yes,?\s*i have a disability/i.test(x)) && labels.some(x => /no,?\s*i don.?t have a disability/i.test(x)) }
   ];
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
