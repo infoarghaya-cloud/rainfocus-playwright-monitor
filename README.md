@@ -55,13 +55,9 @@ Start with [the Python Browser Agent guide](python-browser-agent/README.md), the
 
 CAPTCHA and verification require you to take over the visible Chromium browser and resume the agent manually. Final submissions and outbound messages require per-action approval; payments and destructive actions are blocked.
 
-## Free local browser agent
+## Optional JavaScript/Ollama prototype
 
-A self-hosted Playwright agent is now available in `local-browser-agent/`. It combines a local Chromium browser with an Ollama model and a small task dashboard, so it can perform browser tasks without paid hosted browser sessions or a personal access token.
-
-Windows setup and usage: [Local Browser Agent guide](local-browser-agent/README.md).
-
-The local agent is separate from Vercel and GitHub Actions: run it on your own PC at `http://127.0.0.1:8787`. The local model runs through Ollama; no paid LLM API is required by default. Payments, deletions and final submissions are left for manual review, and it does not bypass CAPTCHA or anti-bot checks.
+The `local-browser-agent/` folder contains an earlier JavaScript + Ollama prototype. It is optional and is not required for the Python chatbot agent described above.
 
 ## Vercel dashboard
 
