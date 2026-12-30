@@ -20,24 +20,24 @@ This project runs on GitHub Actions using standard Ubuntu hosted runners. The sc
 
 1. Open the repository's **Actions** tab.
 2. Select **RainFocus job-posting monitor**.
-3. Choose **Run workflow** on the \`main\` branch if a run has not already started after the initial push.
+3. Choose **Run workflow** on the `main` branch if a run has not already started after the initial push.
 4. The first successful run records the baseline and does not create a change alert.
 
 ## Alerts
 
 When monitored information changes, the workflow creates a GitHub Issue with the detected changes and the official posting link. Enable repository issue notifications to receive alerts.
 
-The workflow uses the built-in \`GITHUB_TOKEN\`; no personal access token or repository secret is needed.
+The workflow uses the built-in `GITHUB_TOKEN`; no personal access token or repository secret is needed.
 
 ## Run locally
 
 Install Node.js 22, then run:
 
-\`\`\`bash
+```bash
 npm install
 npx playwright install chromium
 npm run check
-\`\`\`
+```
 
 ## Notes
 
@@ -47,6 +47,13 @@ npm run check
 - A CAPTCHA or anti-bot challenge causes a clear failure; this project intentionally does not try to evade it.
 - Verify important changes on the official employer page before acting.
 
+## Free local browser agent
+
+A self-hosted Playwright agent is now available in `local-browser-agent/`. It combines a local Chromium browser with an Ollama model and a small task dashboard, so it can perform browser tasks without paid hosted browser sessions or a personal access token.
+
+Windows setup and usage: [Local Browser Agent guide](local-browser-agent/README.md).
+
+The local agent is separate from Vercel and GitHub Actions: run it on your own PC at `http://127.0.0.1:8787`. The local model runs through Ollama; no paid LLM API is required by default. Payments, deletions and final submissions are left for manual review, and it does not bypass CAPTCHA or anti-bot checks.
 
 ## Vercel dashboard
 
@@ -68,7 +75,7 @@ See [APPLICATION_AGENT_SECRETS.md](APPLICATION_AGENT_SECRETS.md) for setup. No p
 
 The application workflow supports three Playwright browser engines:
 - **Chromium** (default)
-- **Firefox**
+- **Firefox** (Gecko)
 - **WebKit** (Playwright's WebKit browser build)
 
 Choose one engine in **Actions -> Playwright job application agent -> Run workflow -> Browser engine**. The workflow installs and launches only the selected engine for that run. This is a browser compatibility option, not a CAPTCHA workaround; human verification and access restrictions remain in force.
