@@ -267,7 +267,12 @@ def save_records(records: list[dict], filename: str) -> Path:
         with target.open("w", newline="", encoding="utf-8-sig") as handle:
             writer = csv.DictWriter(handle, fieldnames=keys, extrasaction="ignore")
             writer.writeheader()
-            writer.writerows(records)
+            for row in records:
+                normalized = {
+                    key: json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else value
+                    for key, value in row.items()
+                }
+                writer.writerow(normalized)
     else:
         target.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
     return target
