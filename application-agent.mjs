@@ -1,12 +1,19 @@
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { mkdir, writeFile, rm, appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const target = (process.env.JOB_TARGET || 'rainfocus').toLowerCase();
+const browserName = (process.env.PLAYWRIGHT_BROWSER || 'chromium').toLowerCase();
+const browserEngines = { chromium, firefox, webkit };
+if (!Object.hasOwn(browserEngines, browserName)) {
+  throw new Error('Unsupported PLAYWRIGHT_BROWSER: ' + browserName +
+    '. Use chromium, firefox or webkit.');
+}
+const browserEngine = browserEngines[browserName];
 const confirmSubmit = String(process.env.CONFIRM_SUBMIT || 'true').toLowerCase() === 'true';
 const baseUrl = 'https://jobs.lever.co/rainfocus/18437c65-1f98-4017-bb26-6daaff59f03d/apply';
-const report = { startedAt: new Date().toISOString(), target, status: 'blocked', applications: [], notes: [] };
+const report = { startedAt: new Date().toISOString(), target, browser: browserName, status: 'blocked', applications: [], notes: [] };
 const get = (name) => (process.env[name] || '').trim();
 const norm = (value) => String(value || '').toLowerCase().replace(/[\s*✱:]+/g, ' ').replace(/[’']/g, "'").trim();
 
@@ -288,7 +295,7 @@ async function applyRainFocus(browser) {
   return result;
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await browserEngine.launch({ headless: true });
 try {
   if (target === 'rainfocus' || target === 'both') report.applications.push(await applyRainFocus(browser));
   if (target === 'yoda' || target === 'both') report.applications.push(await checkYoda(browser));
