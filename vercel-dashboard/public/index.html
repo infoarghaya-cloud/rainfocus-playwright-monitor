@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Playwright Control Center</title>
+  <style>
+    :root{color-scheme:dark;--bg:#09111f;--panel:#101d30;--panel2:#14233a;--line:#253650;--text:#edf4ff;--muted:#9aabc2;--blue:#77aaff;--green:#4bd2a0;--red:#ff8585;--amber:#efc36d}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 20% -10%,#1b3356 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    main{width:min(1080px,calc(100% - 32px));margin:42px auto 72px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}
+    .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);font-weight:700}
+    h1{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:8px 0}
+    h2{font-size:17px;margin:0 0 16px}
+    p{margin:7px 0;color:var(--muted)}
+    a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+    .status-pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+    .card{background:linear-gradient(160deg,rgba(20,35,58,.96),rgba(14,26,44,.96));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 16px 44px rgba(0,0,0,.18)}
+    label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:16px 0 7px}
+    input,select{width:100%;background:#0b1729;border:1px solid #314763;color:var(--text);border-radius:10px;padding:12px 13px;font:inherit;outline:none}
+    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(119,170,255,.12)}
+    button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .primary{background:#77aaff;color:#061329}
+    .secondary{background:#20344f;color:var(--text);border:1px solid #38506e}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+    .message{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:15px;font-size:13px;color:var(--muted);white-space:pre-wrap}
+    .message.ok{border-color:rgba(75,210,160,.4);color:var(--green)}
+    .message.bad{border-color:rgba(255,133,133,.4);color:var(--red)}
+    .helper{font-size:12px;color:var(--muted);margin-top:10px}
+    .browser-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .browser-option{border:1px solid var(--line);background:#0b1729;border-radius:11px;padding:12px 8px;text-align:center;color:var(--muted);cursor:pointer}
+    .browser-option input{width:auto;margin:0 0 8px;accent-color:var(--blue)}
+    .browser-option strong{display:block;color:var(--text);font-size:13px}
+    .browser-option span{display:block;font-size:11px}
+    .run{border-top:1px solid var(--line);padding:14px 0}
+    .run:first-child{border-top:0;padding-top:0}
+    .run-title{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .run-meta{font-size:12px;color:var(--muted);margin-top:5px}
+    .badge{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:999px;color:var(--muted);white-space:nowrap}
+    .badge.success{color:var(--green);border-color:rgba(75,210,160,.35)}
+    .badge.failure{color:var(--red);border-color:rgba(255,133,133,.35)}
+    .badge.running{color:var(--amber);border-color:rgba(239,195,109,.35)}
+    .note{margin-top:16px;background:rgba(239,195,109,.08);border:1px solid rgba(239,195,109,.22);border-radius:12px;padding:13px;color:#d9c49a;font-size:12px}
+    footer{margin-top:20px;color:#75869e;font-size:12px}
+    @media(max-width:760px){main{margin-top:24px}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.status-pill{white-space:normal}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Remote automation · GitHub Actions</div>
+      <h1>Playwright Control Center</h1>
+      <p>Launch and monitor the selected job-application workflow.</p>
+    </div>
+    <div class="status-pill">Vercel dashboard · Browser runner on GitHub Actions</div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Launch a browser run</h2>
+      <p>Choose the job target and one Playwright browser engine.</p>
+
+      <label for="accessToken">Dashboard access key</label>
+      <input id="accessToken" type="password" autocomplete="off" placeholder="Enter the Vercel dashboard access key">
+
+      <label for="target">Application target</label>
+      <select id="target">
+        <option value="rainfocus">RainFocus — CloudOps Engineer</option>
+        <option value="yoda">Yoda Technologies — AWS/Azure Cloud Operations L2</option>
+        <option value="both">Both selected applications</option>
+      </select>
+
+      <label>Browser engine</label>
+      <div class="browser-row">
+        <label class="browser-option"><input type="radio" name="browser" value="chromium" checked><strong>Chromium</strong><span>Default</span></label>
+        <label class="browser-option"><input type="radio" name="browser" value="firefox"><strong>Firefox</strong><span>Gecko</span></label>
+        <label class="browser-option"><input type="radio" name="browser" value="webkit"><strong>WebKit</strong><span>Web engine</span></label>
+      </div>
+
+      <div class="actions">
+        <button id="launch" class="primary">Run Playwright</button>
+        <button id="refresh" class="secondary" type="button">Refresh status</button>
+      </div>
+      <div id="message" class="message" role="status" aria-live="polite">Enter your dashboard access key to launch a workflow or view its status.</div>
+      <div class="helper">The key is held only in this page's memory and is not saved to browser storage.</div>
+    </section>
+
+    <section class="card">
+      <div class="run-title">
+        <h2>Recent workflow runs</h2>
+        <span class="badge">Latest 10</span>
+      </div>
+      <div id="runs"><p>Authenticate and refresh to load recent runs.</p></div>
+      <div class="note">A successful workflow execution is not proof that an application was submitted. Read the report and confirm the employer's receipt. CAPTCHA and access restrictions are not bypassed.</div>
+    </section>
+  </div>
+
+  <footer>
+    <a href="https://github.com/infoarghaya-cloud/rainfocus-playwright-monitor/actions" target="_blank" rel="noreferrer">Open GitHub Actions</a>
+    · <a href="https://github.com/infoarghaya-cloud/rainfocus-playwright-monitor/settings/secrets/actions" target="_blank" rel="noreferrer">Configure applicant secrets</a>
+    · <a href="https://github.com/infoarghaya-cloud/rainfocus-playwright-monitor" target="_blank" rel="noreferrer">Source repository</a>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const access = () => $('accessToken').value.trim();
+  const browser = () => document.querySelector('input[name="browser"]:checked').value;
+  const message = (text, kind='') => {
+    $('message').textContent = text;
+    $('message').className = 'message ' + kind;
+  };
+  async function api(path, body) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-Dashboard-Token':access()},
+      body: JSON.stringify(body || {})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || ('Request failed: HTTP ' + response.status));
+    return data;
+  }
+  function badge(run) {
+    if (run.status === 'completed' && run.conclusion === 'success') return ['success','Success'];
+    if (run.status === 'completed') return ['failure',run.conclusion || 'Failed'];
+    return ['running',run.status || 'Unknown'];
+  }
+  async function refresh() {
+    if (!access()) return message('Enter the dashboard access key first.','bad');
+    $('refresh').disabled = true;
+    try {
+      const data = await api('/api/status', {});
+      $('runs').innerHTML = '';
+      if (!data.runs.length) {
+        $('runs').textContent = 'No runs found yet.';
+        return message('Connected to GitHub. No workflow runs found yet.','ok');
+      }
+      for (const run of data.runs) {
+        const [kind,label] = badge(run);
+        const row = document.createElement('div');
+        row.className = 'run';
+        const title = document.createElement('div');
+        title.className = 'run-title';
+        const link = document.createElement('a');
+        link.href = run.html_url;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        link.textContent = run.name + ' · #' + run.id;
+        const state = document.createElement('span');
+        state.className = 'badge ' + kind;
+        state.textContent = label;
+        title.append(link,state);
+        const meta = document.createElement('div');
+        meta.className = 'run-meta';
+        meta.textContent = new Date(run.created_at).toLocaleString() + ' · ' + run.event;
+        row.append(title,meta);
+        $('runs').append(row);
+      }
+      message('Workflow status refreshed.','ok');
+    } catch (error) {
+      message(error.message,'bad');
+    } finally {
+      $('refresh').disabled = false;
+    }
+  }
+  async function launch() {
+    if (!access()) return message('Enter the dashboard access key first.','bad');
+    $('launch').disabled = true;
+    message('Sending workflow request to GitHub Actions…');
+    try {
+      const data = await api('/api/run', {
+        target: $('target').value,
+        browser_engine: browser()
+      });
+      message(data.message + '\nSelected target: ' + data.target + '\nBrowser: ' + data.browser_engine,'ok');
+      if (data.actions_url) {
+        const link = document.createElement('a');
+        link.href = data.actions_url;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        link.textContent = 'Open workflow in GitHub Actions';
+        $('message').append(document.createElement('br'),link);
+      }
+      setTimeout(refresh, 5000);
+    } catch (error) {
+      message(error.message,'bad');
+      if (/already queued or running/i.test(error.message)) setTimeout(refresh,1000);
+    } finally {
+      $('launch').disabled = false;
+    }
+  }
+  $('launch').addEventListener('click',launch);
+  $('refresh').addEventListener('click',refresh);
+})();
+</script>
+</body>
+</html>
