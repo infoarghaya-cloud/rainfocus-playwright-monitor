@@ -1,21 +1,34 @@
 # Playwright Control Center — Vercel dashboard
 
-Vercel hosts this dashboard and its small API. Playwright browser processes run on GitHub-hosted Actions runners (Chromium, Firefox or WebKit); they are not bundled into Vercel Functions.
+Vercel hosts the dashboard and its small API. Playwright browser processes run on GitHub-hosted Actions runners (Chromium, Firefox or WebKit); browsers are not bundled into Vercel Functions.
 
 ## Live deployment
 
-Project: `playwright-control-center`
 Production URL: https://playwright-control-center-arghya7.vercel.app
 
-## Use the dashboard
+## One-time GitHub App setup (no personal access token)
 
-1. Open the production URL.
-2. Create a GitHub fine-grained personal access token at https://github.com/settings/personal-access-tokens/new.
-3. Restrict the token to the `infoarghaya-cloud/rainfocus-playwright-monitor` repository and grant **Actions: Read and write**.
-4. Paste the token into the dashboard. It remains in the current page's memory only; it is sent over HTTPS to the Vercel API and is not saved in Vercel environment variables or browser storage.
-5. Select RainFocus, Yoda or both, and choose Chromium, Firefox or WebKit. Click **Run Playwright**. Use **Refresh status** to inspect recent workflow runs.
+The dashboard uses GitHub App sign-in. You do **not** create, copy or paste a personal access token. GitHub issues a short-lived user access credential after you approve the app; the Vercel API stores it only in an encrypted, HttpOnly, Secure cookie and refreshes it when necessary.
 
-The serverless API does not log or persist the GitHub token. The token is used to read workflow runs and dispatch the repository's existing `.github/workflows/application-agent.yml` workflow.
+1. Open GitHub **Settings → Developer settings → GitHub Apps → New GitHub App**:
+   https://github.com/settings/apps/new
+2. Set the app name to `Playwright Control Center` (or another unique name).
+3. Homepage URL: `https://playwright-control-center.vercel.app`
+4. Callback URL: `https://playwright-control-center.vercel.app/api/auth/callback`
+5. Under **Repository permissions**, set **Actions** to **Read and write**. Leave other repository permissions at **No access**.
+6. Save the app. Under its **Install App** page, install it for the `infoarghaya-cloud` account and select only `rainfocus-playwright-monitor`.
+7. In the app settings, copy its **Client ID** and generate a **Client secret**.
+8. In Vercel → Project `playwright-control-center` → Settings → Environment Variables, add these two Production variables:
+   - `GITHUB_APP_CLIENT_ID` = the app's Client ID
+   - `GITHUB_APP_CLIENT_SECRET` = the generated Client secret
+9. Redeploy the project so the new environment variables are loaded.
+10. Open the live dashboard and click **Sign in with GitHub**. Sign in as `infoarghaya-cloud` and authorize the app.
+
+The dashboard only accepts the `infoarghaya-cloud` GitHub account. The app must be installed on the specific repository for Actions dispatch to work.
+
+## Run Playwright
+
+Select RainFocus, Yoda or both; select Chromium, Firefox or WebKit; click **Run Playwright**. Use **Refresh status** to inspect recent runs.
 
 ## Applicant secrets
 
