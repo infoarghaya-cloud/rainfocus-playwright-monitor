@@ -282,7 +282,7 @@ class ChatBrowserAgent:
             if Path(filename).suffix.lower() != "." + fmt:
                 raise RuntimeError("The filename extension must match the chosen format.")
             saved = save_records(self.collected_records, filename)
-            return {"saved":True,"file":saved.name,"records":len(self.collected_records),"format":fmt,"local_path":str(saved)}
+            return {"saved":True,"file":saved.name,"records":len(self.collected_records),"format":fmt,"local_path":str(saved),"download_url":"/api/download/"+saved.name}
         if name == "request_human_control":
             result = self.wait_for_human(str(args.get("reason","The page needs your attention.")))
             return {"resumed":True,"page":result}
