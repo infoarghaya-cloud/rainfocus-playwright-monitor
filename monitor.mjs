@@ -7,7 +7,7 @@ const TARGET_URL = process.env.TARGET_URL ||
 const STATE_FILE = new URL('./data/state.json', import.meta.url);
 const ALERT_FILE = new URL('./data/alert.md', import.meta.url);
 
-const COMPENSATION_RE = /salary|salaries|compensation|pay range|pay band|base pay|base salary|hourly|bonus|equity|stock|401\\s?\\(?k\\)?|benefits?|pto|commission|incentive|remuneration/i;
+const COMPENSATION_RE = /salary|salaries|compensation|pay range|pay band|base pay|base salary|hourly|bonus|equity|stock|401\s?\(?k\)?|benefits?|pto|commission|incentive|remuneration/i;
 const LOCATION_RE = /remote|hybrid|on.?site|any state|location|work from|united states|india/i;
 const CLOSED_RE = /no longer accepting applications|job is no longer available|position has been filled|this job has expired|role has been closed/i;
 const APPLY_RE = /apply( for this job)?/i;
@@ -17,7 +17,7 @@ function sha256(value) {
 }
 
 function cleanLines(text) {
-  return [...new Set(text.split(/\\r?\\n/).map(s => s.replace(/\\s+/g, ' ').trim()).filter(Boolean))];
+  return [...new Set(text.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean))];
 }
 
 function pickLines(lines, pattern) {
@@ -25,7 +25,7 @@ function pickLines(lines, pattern) {
 }
 
 function safeJson(value) {
-  return JSON.stringify(value, null, 2) + '\\n';
+  return JSON.stringify(value, null, 2) + '\n';
 }
 
 async function readPreviousState() {
@@ -47,9 +47,9 @@ async function collectSnapshot() {
 
     const title = await page.title();
     const bodyText = await page.locator('body').innerText({ timeout: 20000 });
-    const normalizedText = bodyText.replace(/\\s+/g, ' ').trim();
+    const normalizedText = bodyText.replace(/\s+/g, ' ').trim();
     if (normalizedText.length < 250) {
-      throw new Error(`Page text was unexpectedly short (${normalizedText.length} characters). No baseline was saved.`);
+      throw new Error('Page text was unexpectedly short (' + normalizedText.length + ' characters). No baseline was saved.');
     }
     if (/verify you are human|checking your browser|captcha challenge/i.test(normalizedText)) {
       throw new Error('The page presented an anti-bot or CAPTCHA challenge. The monitor will not attempt to bypass it.');
@@ -68,7 +68,7 @@ async function collectSnapshot() {
       applicationStatus = 'application action visible';
     }
 
-    const salaryNumberPattern = /(?:\\$|₹|\\bINR\\b|\\bUSD\\b)\\s?\\d[\\d,.]*(?:\\s?(?:-|–|to)\\s?(?:\\$|₹|\\bINR\\b|\\bUSD\\b)?\\s?\\d[\\d,.]*)?/i;
+    const salaryNumberPattern = /(?:\$|₹|\bINR\b|\bUSD\b)\s?\d[\d,.]*(?:\s?(?:-|–|to)\s?(?:\$|₹|\bINR\b|\bUSD\b)?\s?\d[\d,.]*)?/i;
     const quantifiedCompensation = compensationLines.filter(line => salaryNumberPattern.test(line));
 
     return {
@@ -108,25 +108,37 @@ function buildAlert(previous, current) {
   if (changed.length === 0) return null;
 
   const compensation = current.compensationLines.length
-    ? current.compensationLines.map(line => `- ${line}`).join('\\n')
+    ? current.compensationLines.map(line => '- ' + line).join('\n')
     : '- No compensation-related wording was detected in the visible page text.';
   const quantified = current.quantifiedCompensation.length
-    ? current.quantifiedCompensation.map(line => `- ${line}`).join('\\n')
+    ? current.quantifiedCompensation.map(line => '- ' + line).join('\n')
     : '- No salary or compensation figures detected.';
   const location = current.locationLines.length
-    ? current.locationLines.map(line => `- ${line}`).join('\\n')
+    ? current.locationLines.map(line => '- ' + line).join('\n')
     : '- No location/work-arrangement lines detected.';
 
-  return `# RainFocus CloudOps Engineer posting changed\\n\\n` +
-    `**Detected:** ${changed.join(', ')}  \\n` +
-    `**Checked:** ${current.checkedAt}  \\n` +
-    `**HTTP status:** ${current.httpStatus ?? 'unknown'}  \\n` +
-    `**Application status:** ${current.applicationStatus}\\n\\n` +
-    `## Compensation wording\\n${compensation}\\n\\n` +
-    `## Quantified compensation\\n${quantified}\\n\\n` +
-    `## Location / work arrangement\\n${location}\\n\\n` +
-    `[Open the official posting](${current.url})\\n\\n` +
-    `This is an automated comparison of the public job-posting page. Please verify the details on the employer page before acting.\\n`;
+  return [
+    '# RainFocus CloudOps Engineer posting changed',
+    '',
+    '**Detected:** ' + changed.join(', '),
+    '**Checked:** ' + current.checkedAt,
+    '**HTTP status:** ' + (current.httpStatus ?? 'unknown'),
+    '**Application status:** ' + current.applicationStatus,
+    '',
+    '## Compensation wording',
+    compensation,
+    '',
+    '## Quantified compensation',
+    quantified,
+    '',
+    '## Location / work arrangement',
+    location,
+    '',
+    '[Open the official posting](' + current.url + ')',
+    '',
+    'This is an automated comparison of the public job-posting page. Please verify the details on the employer page before acting.',
+    ''
+  ].join('\n');
 }
 
 await mkdir(new URL('./data/', import.meta.url), { recursive: true });
