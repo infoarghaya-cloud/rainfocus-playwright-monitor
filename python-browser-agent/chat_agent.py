@@ -105,6 +105,7 @@ class ChatBrowserAgent:
     def request_pause(self, reason: str = "You requested manual browser control."):
         self.pause_reason = reason
         self.pause_requested.set()
+        self.resume_event.clear()
         return True
 
     def resume(self):
@@ -123,10 +124,11 @@ class ChatBrowserAgent:
         self.resume_event.set()
         self.approval_event.set()
 
-    def wait_for_human(self, reason: str):
+    def wait_for_human(self, reason: str, already_paused: bool = False):
         self.pause_reason = reason
         self.state = "waiting_for_human"
-        self.resume_event.clear()
+        if not already_paused:
+            self.resume_event.clear()
         self.emit("human_required", reason, {"url":self.browser.page.url if self.browser.page else ""})
         deadline = time.time() + 1800
         while not self.resume_event.wait(0.5):
@@ -159,7 +161,7 @@ class ChatBrowserAgent:
     def pause_if_requested(self):
         if self.pause_requested.is_set():
             self.pause_requested.clear()
-            self.wait_for_human(self.pause_reason or "Please take control of the visible browser.")
+            self.wait_for_human(self.pause_reason or "Please take control of the visible browser.", already_paused=True)
 
     def await_click_approval(self, target: str, kind: str):
         self.pending_action = {"action":"click","target":target,"kind":kind,"url":self.browser.page.url if self.browser.page else ""}
@@ -219,11 +221,14 @@ class ChatBrowserAgent:
                     return {"status":"denied","clicked":False,"target":target}
                 return b.click(target,kind,approved=True)
         if name == "fill_field":
+            label = str(args["label"])
+            if any(word in label.lower() for word in ("password","passcode","one-time","one time","otp","verification code","security code","authentication code")):
+                raise RuntimeError("For security, the agent will not enter passwords or one-time verification codes. Complete sign-in manually in the visible browser.")
             value = str(args.get("value",""))
             if len(value) > 5000:
                 raise RuntimeError("Text field value is too long.")
-            b.fill(str(args["label"]),value)
-            return {"filled":args["label"],"url":b.page.url}
+            b.fill(label,value)
+            return {"filled":label,"url":b.page.url}
         if name == "select_option":
             page = b.page
             locator = page.get_by_label(str(args["label"]),exact=False).first
@@ -256,6 +261,12 @@ class ChatBrowserAgent:
         raise RuntimeError("Unknown tool requested by model: " + str(name))
 
     def run(self, user_text: str, max_steps: int = 24):
+        self.cancel_event.clear()
+        self.pause_requested.clear()
+        self.resume_event.set()
+        self.approval_event.set()
+        self.pending_action = None
+        self.approval_decision = None
         text = user_text.strip()
         if not text or len(text) > 6000:
             raise ValueError("Enter a task between 1 and 6,000 characters.")
