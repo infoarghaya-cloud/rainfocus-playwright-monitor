@@ -6,5 +6,6 @@
   "scripts": {
     "build": "node -e \"console.log('Static Vercel dashboard ready')\"",
     "test": "node --test"
-  }
+  },
+  "type": "module"
 }
