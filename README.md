@@ -48,6 +48,16 @@ npm run check
 - Verify important changes on the official employer page before acting.
 
 
+## Vercel dashboard
+
+A separate control dashboard is available in `vercel-dashboard/`. Import this repository into Vercel and set the Vercel project's **Root Directory** to `vercel-dashboard`. Use the **Other** framework preset and `public` as the output directory.
+
+Configure Vercel environment variables:
+- `GITHUB_ACTIONS_TOKEN`: repository-scoped fine-grained GitHub token with Actions read/write permissions.
+- `DASHBOARD_ACCESS_TOKEN`: a long random access key for the dashboard.
+
+The dashboard triggers the existing Playwright workflow on GitHub Actions and reads recent run status. It does not execute browsers in Vercel Functions. Keep applicant profile, resume and EEO secrets in GitHub Actions Secrets only. See [the Vercel dashboard setup guide](vercel-dashboard/README.md).
+
 ## Playwright application agent
 
 A separate manually-triggered workflow can fill the selected RainFocus application using encrypted GitHub Actions secrets. It submits only when all mandatory profile, resume and applicant-selected EEO answers are supplied. Missing answers stop the run before submission. It never bypasses CAPTCHA.
