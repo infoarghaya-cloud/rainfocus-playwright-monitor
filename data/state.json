@@ -1,1 +1,19 @@
-null
+{
+  "checkedAt": "2026-12-30T12:56:48.443Z",
+  "url": "https://jobs.lever.co/rainfocus/18437c65-1f98-4017-bb26-6daaff59f03d",
+  "httpStatus": 200,
+  "pageTitle": "RainFocus - CloudOps Engineer (Remote)",
+  "applicationStatus": "application action visible",
+  "compensationLines": [
+    "As a member of the RainFocus team, you will have the opportunity to experience first-hand the impact of our platform at events around the world. Additionally, RainFocus offers competitive salaries, competitive benefits, 401k, generous PTO, and countless other team building activities."
+  ],
+  "quantifiedCompensation": [],
+  "locationLines": [
+    "CloudOps Engineer (Remote)",
+    "Any StateResearch & Development – Technology /Full Time /Remote",
+    "RainFocus cares about its employees, customers, and the world in which we live. Our rapidly growing team serves Fortune 500 companies like Adobe, Cisco, IBM, Oracle, VMware, and others to prepare and execute in-person, virtual, and hybrid events across the world. Those events are delivered through our industry-disrupting software platform, with groundbreaking business intelligence, to elevate the attendee experience, streamline event operations, and accelerate marketing results. We are well-funded, growing fast, and building a company that is changing the market — it will be challenging, fun, and exciting.",
+    "A CloudOps Engineer is primarily responsible for implementing infrastructure and building automation/internal tools for highly available, secure and performant cloud offerings. They are a reliable, hands-on presence with expertise in kubernetes, scripting/programming and other cloud technologies. A CloudOps Engineer is expected to handle technical challenges with a good attitude. This is a remote position.",
+    "Successfully executes onsite operations without assistance."
+  ],
+  "pageTextHash": "1aa327a39f8abf98e0cfc1e9d634d446baf41f24f1cbac73a5e9f7ab81e80b9f"
+}
