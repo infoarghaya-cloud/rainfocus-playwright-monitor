@@ -28,6 +28,16 @@ try {
         required: el.required || el.getAttribute('aria-required') === 'true', disabled: el.disabled,
         options: el.tagName.toLowerCase() === 'select' ? [...el.options].map(o => o.text.trim()).filter(Boolean) : undefined,
       })));
+      result.radioDetails = await page.locator('input[type="radio"]').evaluateAll(els => els.map((el, i) => {
+        const parents = [];
+        let p = el.parentElement;
+        for (let depth = 0; p && depth < 6; depth++, p = p.parentElement) {
+          const txt = (p.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 500);
+          parents.push({ tag: p.tagName.toLowerCase(), className: String(p.className || '').slice(0, 120), text: txt });
+        }
+        return { index: i, name: el.name, value: el.value, id: el.id, checked: el.checked,
+          label: el.labels?.[0]?.innerText?.trim() || null, parents };
+      }));
       result.links = await page.locator('a').evaluateAll(els => els.map(a => ({ text: (a.innerText || '').trim().slice(0,160), href: a.href })).filter(a => a.text || a.href).slice(0,100));
       result.buttons = await page.locator('button, [role="button"]').evaluateAll(els => els.map(b => ({ text: (b.innerText || '').trim().slice(0,160), disabled: !!b.disabled })).slice(0,80));
     } catch (error) { result.errors.push(String(error?.message || error)); }
