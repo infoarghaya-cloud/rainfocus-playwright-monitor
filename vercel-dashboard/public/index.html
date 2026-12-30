@@ -65,8 +65,8 @@
       <h2>Launch a browser run</h2>
       <p>Choose the job target and one Playwright browser engine.</p>
 
-      <label for="accessToken">Dashboard access key</label>
-      <input id="accessToken" type="password" autocomplete="off" placeholder="Enter the Vercel dashboard access key">
+      <label for="githubToken">GitHub Actions token</label>
+      <input id="githubToken" type="password" autocomplete="off" placeholder="Paste a fine-grained GitHub token">
 
       <label for="target">Application target</label>
       <select id="target">
@@ -86,8 +86,8 @@
         <button id="launch" class="primary">Run Playwright</button>
         <button id="refresh" class="secondary" type="button">Refresh status</button>
       </div>
-      <div id="message" class="message" role="status" aria-live="polite">Enter your dashboard access key to launch a workflow or view its status.</div>
-      <div class="helper">The key is held only in this page's memory and is not saved to browser storage.</div>
+      <div id="message" class="message" role="status" aria-live="polite">Enter your GitHub token to view status or launch a workflow.</div>
+      <div class="helper">Create a fine-grained token for this repository with Actions: Read and write. It stays in this tab only. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create GitHub token</a>.</div>
     </section>
 
     <section class="card">
@@ -110,7 +110,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const access = () => $('accessToken').value.trim();
+  const access = () => $('githubToken').value.trim();
   const browser = () => document.querySelector('input[name="browser"]:checked').value;
   const message = (text, kind='') => {
     $('message').textContent = text;
@@ -119,7 +119,7 @@
   async function api(path, body) {
     const response = await fetch(path, {
       method: 'POST',
-      headers: {'Content-Type':'application/json','X-Dashboard-Token':access()},
+      headers: {'Content-Type':'application/json','X-GitHub-Token':access()},
       body: JSON.stringify(body || {})
     });
     const data = await response.json().catch(() => ({}));
