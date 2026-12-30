@@ -47,13 +47,13 @@ npm run check
 - A CAPTCHA or anti-bot challenge causes a clear failure; this project intentionally does not try to evade it.
 - Verify important changes on the official employer page before acting.
 
-## Python-only browser agent (no AI API)
+## Python Playwright chatbot agent
 
-The `python-browser-agent/` folder contains the Python-first alternative. It runs Playwright Chromium on your PC, searches through ordinary search-engine webpages, opens result pages, extracts visible data and exports CSV/JSON. It uses **no TinyFish, no Ollama, no LLM API and no search API**.
+The `python-browser-agent/` folder now contains a local chatbot UI connected to a Python Playwright browser worker. Configure an OpenAI-compatible model API key in your local `.env` file. The model plans browser-tool calls; Python executes the approved operations. It can navigate multiple sites, search through webpages, extract values, fill forms and prepare applications.
 
-Windows setup and examples: [Python Browser Agent guide](python-browser-agent/README.md). Start with `install-windows.ps1`, then `start-windows.ps1`. The local browser profile and output files remain on your PC.
+Start with [the Python Browser Agent guide](python-browser-agent/README.md), then use `install-windows.ps1` and `start-chat-windows.ps1`. The local browser profile and output files stay on your PC. The model provider receives the chat prompt and relevant page content, so review the provider's privacy and pricing terms.
 
-This mode uses deterministic Python commands and JSON workflows; it is not an unrestricted natural-language reasoning model. CAPTCHA, bot checks and access controls are not bypassed. Final submissions and risky actions require manual review.
+CAPTCHA and verification require you to take over the visible Chromium browser and resume the agent manually. Final submissions and outbound messages require per-action approval; payments and destructive actions are blocked.
 
 ## Free local browser agent
 
