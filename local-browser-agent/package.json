@@ -6,7 +6,7 @@
   "description": "A local-first, self-hosted browser agent powered by Playwright and Ollama.",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check agent.mjs && node --check lib/policy.js",
+    "check": "node --check server.mjs && node --check agent.mjs && node --check lib/policy.js && node --check test/browser.test.js && node --check test/policy.test.js",
     "test": "node --test"
   },
   "dependencies": {
