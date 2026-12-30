@@ -49,6 +49,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Validate agent JavaScript
+        run: node --check application-agent.mjs
       - name: Run Playwright application agent
         run: npm run apply-agent
       - name: Upload application report (no personal field values)
