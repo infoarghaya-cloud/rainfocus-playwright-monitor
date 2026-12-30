@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm, appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -111,6 +111,20 @@ async function applyRainFocus(browser) {
     { key: 'EEO_DISABILITY_RESPONSE', label: 'Disability', identify: labels => labels.some(x => /yes,?\s*i have a disability/i.test(x)) && labels.some(x => /no,?\s*i don.?t have a disability/i.test(x)) }
   ];
 
+  // Report missing configuration before checking the remote page, so a CAPTCHA
+  // cannot hide which applicant-provided inputs still need to be configured.
+  for (const [envName, fieldLabel] of requiredProfile) {
+    if (!get(envName)) result.missing.push(fieldLabel + ' (secret ' + envName + ' not configured)');
+  }
+  if (!get('RESUME_B64_PART1') || !get('RESUME_B64_PART2')) {
+    result.missing.push('Resume/CV upload (RESUME_B64_PART1 and RESUME_B64_PART2 secrets are required)');
+  }
+  for (const groupSpec of eeoGroups) {
+    if (!get(groupSpec.key)) {
+      result.missing.push(groupSpec.label + ' (your answer secret ' + groupSpec.key + ' is not configured)');
+    }
+  }
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.setDefaultTimeout(20000);
   let tempResumePath = null;
@@ -137,15 +151,15 @@ async function applyRainFocus(browser) {
         await page.locator('iframe[src*="hcaptcha"], iframe[src*="recaptcha"], .h-captcha, .g-recaptcha').count() > 0) {
       result.status = 'blocked_by_captcha';
       result.notes.push('A CAPTCHA or bot-check was detected. The agent stopped without attempting to bypass it.');
+      if (result.missing.length) {
+        result.notes.push('Applicant setup still required: ' + result.missing.join('; '));
+      }
       return result;
     }
 
     for (const [envName, fieldLabel, selector] of requiredProfile) {
       const value = get(envName);
-      if (!value) {
-        result.missing.push(fieldLabel + ' (secret ' + envName + ' not configured)');
-        continue;
-      }
+      if (!value) continue;
       const locator = page.locator(selector).first();
       if (await locator.count()) {
         await locator.fill(value);
@@ -184,8 +198,6 @@ async function applyRainFocus(browser) {
           result.missing.push('Resume/CV upload (file input not found)');
         }
       }
-    } else {
-      result.missing.push('Resume/CV upload (RESUME_B64_PART1 and RESUME_B64_PART2 secrets are required)');
     }
 
     const radios = await page.locator('input[type="radio"]').evaluateAll(elements => elements.map((el, index) => ({
@@ -207,10 +219,7 @@ async function applyRainFocus(browser) {
         result.missing.push(groupSpec.label + ' (radio group could not be identified)');
         continue;
       }
-      if (!choice) {
-        result.missing.push(groupSpec.label + ' (your answer secret ' + groupSpec.key + ' is not configured)');
-        continue;
-      }
+      if (!choice) continue;
       const selected = group.items.find(item => norm(item.label) === norm(choice));
       if (!selected) {
         result.missing.push(groupSpec.label + ' (configured answer does not exactly match a form option)');
@@ -287,11 +296,35 @@ try {
   await browser.close();
 }
 
-report.status = report.applications.some(a => a.status === 'submitted') ? 'submitted'
-  : report.applications.some(a => a.status === 'partial' || a.status === 'blocked_by_captcha') ? 'action_required'
-  : report.applications.every(a => a.status === 'blocked' || a.status === 'closed' || a.status === 'already_submitted') ? 'blocked_or_already_processed'
-  : 'completed';
+const allHandled = report.applications.length > 0 &&
+  report.applications.every(a => a.status === 'submitted' || a.status === 'already_submitted');
+report.status = allHandled
+  ? (report.applications.some(a => a.status === 'submitted') ? 'submitted' : 'already_submitted')
+  : 'action_required';
 await saveReport();
+const safeSummary = [
+  '# Playwright application outcome',
+  '',
+  '- Overall status: **' + report.status + '**',
+  '- Checked: ' + report.startedAt,
+  '',
+  '| Employer | Role | Result |',
+  '|---|---|---|',
+  ...report.applications.map(a =>
+    '| ' + a.employer.replace(/\|/g, '/') + ' | ' + a.role.replace(/\|/g, '/') + ' | ' + a.status + ' |'
+  ),
+  '',
+  ...report.applications.flatMap(a => [
+    '### ' + a.employer,
+    ...(a.missing || []).map(x => '- Missing: ' + x),
+    ...(a.notes || []).map(x => '- Note: ' + x),
+    ''
+  ])
+].join('\n');
+if (process.env.GITHUB_STEP_SUMMARY) {
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, safeSummary + '\n', 'utf8');
+}
+
 console.log(JSON.stringify({
   status: report.status,
   applications: report.applications.map(a => ({
@@ -299,3 +332,7 @@ console.log(JSON.stringify({
     filled: a.filled, missing: a.missing, notes: a.notes, result: a.result
   }))
 }, null, 2));
+
+// A green GitHub Actions run now means every selected employer was either
+// successfully submitted or already had a confirmed prior submission.
+if (!allHandled) process.exitCode = 1;
