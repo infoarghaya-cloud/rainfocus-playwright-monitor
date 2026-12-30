@@ -30,7 +30,7 @@
     .message{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:15px;font-size:13px;color:var(--muted);white-space:pre-wrap}
     .message.ok{border-color:rgba(75,210,160,.4);color:var(--green)}
     .message.bad{border-color:rgba(255,133,133,.4);color:var(--red)}
-    .helper{font-size:12px;color:var(--muted);margin-top:10px}
+    .helper{font-size:12px;color:var(--muted);margin-top:10px}\n    .auth-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:15px 0;background:#0b1729}\n    .auth-info{font-size:13px;color:var(--muted)}\n    .auth-button{display:inline-block;background:#edf4ff;color:#09111f;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:750}\n    .auth-button.secondary{background:#20344f;color:var(--text);border:1px solid #38506e}\n    .auth-button[hidden]{display:none}
     .browser-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
     .browser-option{border:1px solid var(--line);background:#0b1729;border-radius:11px;padding:12px 8px;text-align:center;color:var(--muted);cursor:pointer}
     .browser-option input{width:auto;margin:0 0 8px;accent-color:var(--blue)}
@@ -65,8 +65,13 @@
       <h2>Launch a browser run</h2>
       <p>Choose the job target and one Playwright browser engine.</p>
 
-      <label for="githubToken">GitHub Actions token</label>
-      <input id="githubToken" type="password" autocomplete="off" placeholder="Paste a fine-grained GitHub token">
+      <div class="auth-panel">
+        <div id="authInfo" class="auth-info">Sign in with the GitHub account that owns this repository.</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <a id="signIn" class="auth-button" href="/api/auth/start">Sign in with GitHub</a>
+          <button id="signOut" class="auth-button secondary" type="button" hidden>Sign out</button>
+        </div>
+      </div>
 
       <label for="target">Application target</label>
       <select id="target">
@@ -86,8 +91,8 @@
         <button id="launch" class="primary">Run Playwright</button>
         <button id="refresh" class="secondary" type="button">Refresh status</button>
       </div>
-      <div id="message" class="message" role="status" aria-live="polite">Enter your GitHub token to view status or launch a workflow.</div>
-      <div class="helper">Create a fine-grained token for this repository with Actions: Read and write. It stays in this tab only. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create GitHub token</a>.</div>
+      <div id="message" class="message" role="status" aria-live="polite">Sign in with GitHub to view status or launch a workflow.</div>
+      <div class="helper">You will be redirected to GitHub to approve access. No personal access token needs to be created or pasted.</div>
     </section>
 
     <section class="card">
@@ -110,7 +115,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const access = () => $('githubToken').value.trim();
+  let authenticated = false;
   const browser = () => document.querySelector('input[name="browser"]:checked').value;
   const message = (text, kind='') => {
     $('message').textContent = text;
@@ -119,12 +124,34 @@
   async function api(path, body) {
     const response = await fetch(path, {
       method: 'POST',
-      headers: {'Content-Type':'application/json','X-GitHub-Token':access()},
+      credentials: 'same-origin',
+      headers: {'Content-Type':'application/json'},
       body: JSON.stringify(body || {})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || ('Request failed: HTTP ' + response.status));
     return data;
+  }
+  function setAuth(data) {
+    authenticated = Boolean(data && data.authenticated);
+    $('signIn').hidden = authenticated;
+    $('signOut').hidden = !authenticated;
+    $('authInfo').textContent = authenticated
+      ? 'Signed in as ' + (data.name || data.login) + ' (@' + data.login + ')'
+      : 'Sign in with the GitHub account that owns this repository.';
+    $('launch').disabled = !authenticated;
+    $('refresh').disabled = !authenticated;
+  }
+  async function loadAuth() {
+    try {
+      const response = await fetch('/api/auth/session', {credentials:'same-origin',cache:'no-store'});
+      const data = await response.json();
+      setAuth(data);
+      if (authenticated) await refresh();
+    } catch {
+      setAuth({authenticated:false});
+      message('Could not check GitHub sign-in. Reload the page and try again.','bad');
+    }
   }
   function badge(run) {
     if (run.status === 'completed' && run.conclusion === 'success') return ['success','Success'];
@@ -132,7 +159,7 @@
     return ['running',run.status || 'Unknown'];
   }
   async function refresh() {
-    if (!access()) return message('Enter the dashboard access key first.','bad');
+    if (!authenticated) return message('Sign in with GitHub first.','bad');
     $('refresh').disabled = true;
     try {
       const data = await api('/api/status', {});
@@ -165,12 +192,16 @@
       message('Workflow status refreshed.','ok');
     } catch (error) {
       message(error.message,'bad');
+      if (responseUnauthorized(error)) setAuth({authenticated:false});
     } finally {
-      $('refresh').disabled = false;
+      $('refresh').disabled = !authenticated;
     }
   }
+  function responseUnauthorized(error) {
+    return /sign in with the authorized GitHub account/i.test(error.message);
+  }
   async function launch() {
-    if (!access()) return message('Enter the dashboard access key first.','bad');
+    if (!authenticated) return message('Sign in with GitHub first.','bad');
     $('launch').disabled = true;
     message('Sending workflow request to GitHub Actions…');
     try {
@@ -190,13 +221,38 @@
       setTimeout(refresh, 5000);
     } catch (error) {
       message(error.message,'bad');
+      if (responseUnauthorized(error)) setAuth({authenticated:false});
       if (/already queued or running/i.test(error.message)) setTimeout(refresh,1000);
     } finally {
-      $('launch').disabled = false;
+      $('launch').disabled = !authenticated;
+    }
+  }
+  async function signOut() {
+    $('signOut').disabled = true;
+    try {
+      await api('/api/auth/logout', {});
+      setAuth({authenticated:false});
+      $('runs').textContent = 'Sign in to load recent runs.';
+      message('You have signed out.','ok');
+    } catch (error) {
+      message(error.message,'bad');
+    } finally {
+      $('signOut').disabled = false;
     }
   }
   $('launch').addEventListener('click',launch);
   $('refresh').addEventListener('click',refresh);
+  $('signOut').addEventListener('click',signOut);
+  setAuth({authenticated:false});
+  const params = new URLSearchParams(location.search);
+  if (params.has('signed_in')) {
+    message('GitHub sign-in successful.','ok');
+    history.replaceState({},'',location.pathname);
+  } else if (params.has('login_error')) {
+    message(params.get('login_error'),'bad');
+    history.replaceState({},'',location.pathname);
+  }
+  loadAuth();
 })();
 </script>
 </body>
