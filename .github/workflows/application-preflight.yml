@@ -1,0 +1,34 @@
+name: Playwright application preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'application-preflight.mjs'
+      - 'package.json'
+      - '.github/workflows/application-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-selected-applications:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Inspect selected application pages (read-only)
+        run: npm run preflight
+      - name: Upload inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-preflight-report
+          path: application-preflight/
+          if-no-files-found: warn
+          retention-days: 7
