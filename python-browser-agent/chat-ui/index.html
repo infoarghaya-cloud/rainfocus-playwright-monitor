@@ -69,7 +69,16 @@ footer{padding:8px 16px;color:#72849e;font-size:10px}footer a{color:var(--blue);
   const addBubble = (role, text) => {
     const box=document.createElement('div'); box.className='bubble '+role;
     const who=document.createElement('div'); who.className='who'; who.textContent=role==='user'?'You':role==='assistant'?'Browser agent':'System';
-    const body=document.createElement('div'); body.textContent=text;
+    const body=document.createElement('div');
+    const source=String(text||'');
+    const pattern=/(https?:\/\/[^\s<>"']+|\/api\/download\/[A-Za-z0-9._-]+)/g;
+    let cursor=0, match;
+    while((match=pattern.exec(source))){
+      body.append(document.createTextNode(source.slice(cursor,match.index)));
+      const link=document.createElement('a');link.href=match[0];link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.style.color='var(--blue)';
+      body.append(link);cursor=match.index+match[0].length;
+    }
+    body.append(document.createTextNode(source.slice(cursor)));
     box.append(who,body); $('messages').append(box); $('messages').scrollTop=$('messages').scrollHeight;
   };
   async function api(url,method='GET',body=null){
