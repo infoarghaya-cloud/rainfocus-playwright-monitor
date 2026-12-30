@@ -39,9 +39,9 @@ jobs:
         run: npm run check
 
       - name: Create GitHub issue when posting changes
-        if: \${{ hashFiles('data/alert.md') != '' }}
+        if: ${{ hashFiles('data/alert.md') != '' }}
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: gh issue create --title "RainFocus CloudOps Engineer posting changed" --body-file data/alert.md
 
       - name: Save latest snapshot for the next run
