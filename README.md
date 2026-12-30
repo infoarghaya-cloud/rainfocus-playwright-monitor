@@ -54,4 +54,13 @@ A separate manually-triggered workflow can fill the selected RainFocus applicati
 
 See [APPLICATION_AGENT_SECRETS.md](APPLICATION_AGENT_SECRETS.md) for setup. No personal data or resume file is committed to this public repository.
 
+### Browser engines
+
+The application workflow supports three Playwright browser engines:
+- **Chromium** (default)
+- **Firefox**
+- **WebKit** (Playwright's WebKit browser build)
+
+Choose one engine in **Actions -> Playwright job application agent -> Run workflow -> Browser engine**. The workflow installs and launches only the selected engine for that run. This is a browser compatibility option, not a CAPTCHA workaround; human verification and access restrictions remain in force.
+
 Run it from **Actions -> Playwright job application agent -> Run workflow**. Choose RainFocus, Yoda, or both. Yoda's Indeed page is currently blocked to the hosted browser and the company site exposes only a general contact form, so the agent will report Yoda as blocked rather than send an unsolicited message.
