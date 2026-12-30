@@ -36,7 +36,21 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Check RainFocus posting
-        run: npm run check
+        shell: bash
+        run: |
+          set +e
+          npm run check 2>&1 | tee monitor-output.log
+          status=${PIPESTATUS[0]}
+          exit "$status"
+
+      - name: Upload monitor diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rainfocus-monitor-log
+          path: monitor-output.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Create GitHub issue when posting changes
         if: ${{ hashFiles('data/alert.md') != '' }}
