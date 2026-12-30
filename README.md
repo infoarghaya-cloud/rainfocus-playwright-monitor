@@ -46,3 +46,12 @@ npm run check
 - GitHub automatically disables scheduled workflows in public repositories after 60 days without repository activity.
 - A CAPTCHA or anti-bot challenge causes a clear failure; this project intentionally does not try to evade it.
 - Verify important changes on the official employer page before acting.
+
+
+## Playwright application agent
+
+A separate manually-triggered workflow can fill the selected RainFocus application using encrypted GitHub Actions secrets. It submits only when all mandatory profile, resume and applicant-selected EEO answers are supplied. Missing answers stop the run before submission. It never bypasses CAPTCHA.
+
+See [APPLICATION_AGENT_SECRETS.md](APPLICATION_AGENT_SECRETS.md) for setup. No personal data or resume file is committed to this public repository.
+
+Run it from **Actions -> Playwright job application agent -> Run workflow**. Choose RainFocus, Yoda, or both. Yoda's Indeed page is currently blocked to the hosted browser and the company site exposes only a general contact form, so the agent will report Yoda as blocked rather than send an unsolicited message.
