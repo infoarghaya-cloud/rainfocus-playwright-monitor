@@ -14,7 +14,7 @@ function mockResponse() {
   };
 }
 
-function makeRequest(method, body = {}, token = 'test-github-token') {
+function makeRequest(method, body = {}, token = 'test-github-token-for-unit-tests') {
   return { method, body, headers: { 'x-github-token': token } };
 }
 
