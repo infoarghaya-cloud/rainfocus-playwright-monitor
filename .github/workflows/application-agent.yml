@@ -12,6 +12,15 @@ on:
           - rainfocus
           - yoda
           - both
+      browser_engine:
+        description: Open-source browser engine for Playwright
+        type: choice
+        required: true
+        default: chromium
+        options:
+          - chromium
+          - firefox
+          - webkit
 
 permissions:
   contents: read
@@ -22,6 +31,7 @@ jobs:
     timeout-minutes: 15
     env:
       JOB_TARGET: ${{ inputs.target }}
+      PLAYWRIGHT_BROWSER: ${{ inputs.browser_engine }}
       CONFIRM_SUBMIT: 'true'
       APPLICANT_NAME: ${{ secrets.APPLICANT_NAME }}
       APPLICANT_EMAIL: ${{ secrets.APPLICANT_EMAIL }}
@@ -47,8 +57,8 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install selected open-source browser
+        run: npx playwright install --with-deps "$PLAYWRIGHT_BROWSER"
       - name: Validate agent JavaScript
         run: node --check application-agent.mjs
       - name: Run Playwright application agent
