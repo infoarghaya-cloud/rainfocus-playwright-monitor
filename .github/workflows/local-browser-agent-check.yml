@@ -1,0 +1,34 @@
+name: Local Browser Agent checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'local-browser-agent/**'
+      - '.github/workflows/local-browser-agent-check.yml'
+  pull_request:
+    paths:
+      - 'local-browser-agent/**'
+      - '.github/workflows/local-browser-agent-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-browser-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run safety and URL tests
+        run: npm test
